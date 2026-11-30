@@ -523,6 +523,19 @@ export interface Downloads { entries: Download[]; active: Job[]; message?: strin
 export interface Peer { id: string; name: string; kind: string }
 export interface Connect { available: boolean; enabled: boolean; thisDevice: string; devices: Peer[]; target?: Peer; controlledBy?: string; busy: boolean }
 
+/** Listen Together: the room this Noctorium, or this tab, is in. */
+export interface Together {
+  says: string;
+  code?: string;
+  link?: string;
+  members: { id: number; name: string; avatar?: string; host: boolean }[];
+  isHost: boolean;
+  mayControl: boolean;
+  everyone: boolean;
+  busy: boolean;
+  message?: string;
+}
+
 export interface SignIn { state: 'idle' | 'waiting' | 'checking' | 'done' | 'failed'; code?: string; message?: string }
 
 export interface NoctoriumAccount { signedIn: boolean; name?: string; email?: string; streams: number; hours: number; message?: string; deviceCode?: string; deviceUrl?: string; verifyWith?: ('totp' | 'telegram')[] | null; verifyStrict?: boolean; verified?: string[];
@@ -542,6 +555,7 @@ export interface State {
   lyrics?: Lyrics;
   downloads?: Downloads;
   connect?: Connect;
+  together?: Together;
   signIn?: SignIn;
   account?: NoctoriumAccount;
   /** From a Noctorium that tells of pasted links; the hosted player sends none. */

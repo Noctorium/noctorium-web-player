@@ -15,6 +15,7 @@ import { version } from '../../package.json';
 import { ask } from './api';
 import { choose, findLyrics } from './lyrics';
 import { HostedAccount, listenCounts } from './account';
+import { HostedRoom } from './together';
 import { everything, forget, load, save } from './store';
 import { accents, colours, coverColour, themes, wantsArtwork } from './themes';
 import { youtube } from './youtube';
@@ -152,6 +153,10 @@ export class HostedEngine {
   private listen = { generation: -1, startedAt: 0, heardMs: 0, lastAt: 0, nowPlaying: false, sent: false, counted: false };
   /** The Noctorium account, signed in or not; see account.ts. */
   private account!: HostedAccount;
+  /** The room this tab is in, with other people; see together.ts. */
+  private together!: HostedRoom;
+  /** When the player last said where it is, which emitting the playback again does not change. */
+  private positionSaid = 0;
   private savePosition = 0;
   /** The music stops when this song ends; see ended(). Not kept over a reload, as Noctorium does not keep it. */
   private stopAfter = false;
@@ -186,6 +191,36 @@ export class HostedEngine {
       () => (this.prefs.listenbrainzToken ? ['listenbrainz'] : []),
     );
     this.account.start();
+    this.together = new HostedRoom({
+      status: () => this.playback.status,
+      position: () => this.playback.positionMs + (this.playback.status === 'playing' ? Math.min(Date.now() - this.positionSaid, 60_000) : 0),
+      show: (tracks, index) => {
+        this.unshuffled = undefined;
+        this.queue = { ...this.queue, tracks, currentIndex: index, shuffle: false, repeat: 'off', origin: undefined };
+        this.emitQueue();
+      },
+      start: (index) => {
+        this.positionSaid = Date.now();
+        // The song before is silent while the next is found; nobody else is hearing it.
+        if (this.playback.status === 'playing') this.sink().command({ command: 'pause', generation: this.generation });
+        void this.playIndex(index);
+      },
+      pause: () => {
+        this.sink().command({ command: 'pause', generation: this.generation });
+        this.setPlayback({ status: 'paused' });
+      },
+      resume: () => this.sink().command({ command: 'play', generation: this.generation }),
+      seek: (positionMs) => {
+        this.positionSaid = Date.now();
+        this.seek(positionMs);
+      },
+      stop: () => {
+        this.sink().command({ command: 'stop', generation: this.generation });
+        this.generation++;
+        this.setPlayback({ status: 'idle', positionMs: 0 });
+      },
+    }, () => this.account.token, (together) => this.store.part('together', together), (message) => this.store.notice(message));
+    this.together.send();
     this.emitSettings();
     this.emitPlayback();
     this.emitQueue();
@@ -299,6 +334,13 @@ export class HostedEngine {
 
   private async handle(c: Command): Promise<void> {
     const track = c.track as Track | undefined;
+    switch (c.type) {
+      case 'startRoom': return this.together.create(this.playback.track && { track: this.playback.track, positionMs: this.playback.positionMs });
+      case 'joinRoom': return this.together.join(String(c.code ?? ''));
+      case 'leaveRoom': return this.together.leave();
+      case 'roomForEveryone': return this.together.act({ type: 'everyone', on: !!c.on });
+    }
+    if (this.together.inRoom && this.inRoom(c, track)) return;
     switch (c.type) {
       case 'toggle': return this.toggle();
       case 'seek': return this.seek(Number(c.positionMs));
@@ -467,7 +509,10 @@ export class HostedEngine {
       case 'noctoriumTelegramCode': return this.account.telegramCode();
       case 'settingsButton': this.prefs.settingsButton = c.placement === 'toolbar' ? 'toolbar' : 'home'; this.savePrefs(); return this.emitSettings();
       case 'signOut':
-        if (c.service === 'noctorium') return this.account.signOut();
+        if (c.service === 'noctorium') {
+          this.together.leave();
+          return this.account.signOut();
+        }
         if (c.service !== 'listenbrainz') throw new Problem('There is nothing to sign out of here');
         this.prefs.listenbrainzToken = undefined;
         this.prefs.listenbrainzUser = undefined;
@@ -483,6 +528,36 @@ export class HostedEngine {
         throw new Problem('Following an artist needs your YouTube Music account: Noctorium on your computer or phone has it');
       default:
         throw new Problem('That needs Noctorium on your computer — this player keeps everything in the browser');
+    }
+  }
+
+  /** What a command is in a room, whose queue and playing are everyone's; false for what is the same in one. */
+  private inRoom(c: Command, track?: Track): boolean {
+    const room = this.together;
+    const item = (index: unknown, type: string, more = {}) => {
+      const found = room.item(Number(index));
+      if (found) room.control({ type, item: found, ...more });
+    };
+    switch (c.type) {
+      case 'toggle': room.toggle(); return true;
+      case 'seek': room.control({ type: 'seek', positionMs: Math.round(Number(c.positionMs)) }); return true;
+      case 'next': room.control({ type: 'next' }); return true;
+      case 'previous': room.control({ type: 'previous' }); return true;
+      case 'stop': room.control({ type: 'pause' }); room.control({ type: 'seek', positionMs: 0 }); return true;
+      case 'jump': item(c.index, 'jump'); return true;
+      case 'moveQueue': item(c.from, 'move', { to: Number(c.to) }); return true;
+      case 'removeQueue': item(c.index, 'remove'); return true;
+      // A song chosen in a room is the room's next, and now for whoever has the controls.
+      case 'play': {
+        const chosen = track ?? (c.list as Track[] | undefined)?.[0];
+        if (chosen) room.add(chosen, { now: true });
+        return true;
+      }
+      case 'playNext': if (track) room.add(track, { next: true }); return true;
+      case 'addToQueue': if (track) room.add(track, {}); return true;
+      case 'shuffle': case 'repeat': case 'clearQueue': case 'clearAllButCurrent': case 'stopAfterCurrent': case 'playPlaylist': case 'playLocal': case 'radio':
+        throw new Problem('That is for your own queue. Leave the room to use it.');
+      default: return false;
     }
   }
 
@@ -676,7 +751,9 @@ export class HostedEngine {
   private async stream(track: Track) {
     const cached = this.streams.get(track.id);
     if (cached && Date.now() - cached.at < 5 * 60_000) return cached;
-    const found = await ask<{ url: string; hls: boolean; mime?: string }>('stream', { id: track.id });
+    // A song from another Noctorium, in a room, may be known there by its address and not by SoundCloud's number.
+    const id = /^\d+$/.test(track.id) ? track.id : (await ask<{ track?: Track }>('link', { url: track.sourceUrl })).track?.id ?? track.id;
+    const found = await ask<{ url: string; hls: boolean; mime?: string }>('stream', { id });
     const entry = { ...found, at: Date.now() };
     this.streams.set(track.id, entry);
     return entry;
@@ -690,12 +767,14 @@ export class HostedEngine {
     const next = this.queue.tracks[this.queue.currentIndex + 1];
     if (next?.provider === 'SOUNDCLOUD') this.stream(next).catch(() => undefined);
     const current = this.queue.tracks[this.queue.currentIndex];
-    if (!next && current && this.prefs.autoplay && this.queue.repeat === 'off') this.radioAfter(current).catch(() => undefined);
+    if (!this.together.inRoom && !next && current && this.prefs.autoplay && this.queue.repeat === 'off') this.radioAfter(current).catch(() => undefined);
   }
 
   private failed(message: string) {
     this.setPlayback({ status: 'error', error: message });
     this.store.notice(message, 'bad');
+    // In a room the others may be hearing it.
+    if (this.together.inRoom) return;
     // One track that will not play should not stop the whole queue.
     const generation = this.generation;
     if (this.queue.currentIndex < this.queue.tracks.length - 1) {
@@ -877,6 +956,7 @@ export class HostedEngine {
   report(event: Record<string, any>) {
     if (event.generation !== this.generation) return;
     const positionMs = Number.isFinite(event.positionMs) ? event.positionMs : this.playback.positionMs;
+    if (Number.isFinite(event.positionMs)) this.positionSaid = Date.now();
     const durationMs = Number.isFinite(event.durationMs) && event.durationMs > 0 ? event.durationMs : this.playback.durationMs;
     switch (event.event) {
       case 'playing':
@@ -904,6 +984,10 @@ export class HostedEngine {
         break;
       case 'ended':
         this.submitListen(false);
+        if (this.together.inRoom) {
+          this.setPlayback({ status: 'idle', positionMs: durationMs });
+          return this.together.ended();
+        }
         if (this.stopAfter) return this.stoppedAfter();
         if (this.sleepAtEnd) {
           this.sleepAtEnd = false;

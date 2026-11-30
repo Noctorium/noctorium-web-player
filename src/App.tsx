@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FirstTimeSetup } from './components/FirstTimeSetup';
-import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Home as HomeIcon, Library as LibraryIcon, ListMusic, MonitorSpeaker, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
+import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Headphones, Home as HomeIcon, Library as LibraryIcon, ListMusic, MonitorSpeaker, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
 import { live, send, useLive, usePart } from './live';
 import { HOSTED } from './mode';
 import { go, useRoute } from './router';
@@ -17,6 +17,7 @@ import { DevicesPage, DownloadsPage, QueuePage } from './pages/Other';
 import { SettingsPage } from './pages/Settings';
 import { AccountPage, Avatar } from './pages/Account';
 import { StatsPage } from './pages/Stats';
+import { TogetherPage } from './pages/Together';
 import { closeNowPlaying, openNowPlaying, useUi } from './ui';
 import { STANDARD_98, windows98Of, windows98Properties } from './windows98';
 import { setIconSet } from './icons';
@@ -32,6 +33,7 @@ const allPages = [
   ['library', 'Library', LibraryIcon],
   ['queue', 'Queue', ListMusic],
   ['downloads', 'Downloads', Download],
+  ['together', 'Together', Headphones],
   ['devices', 'Devices', MonitorSpeaker],
   ['settings', 'Settings', SettingsIcon],
 ] as const;
@@ -315,6 +317,7 @@ function Page() {
     case 'settings': return <SettingsPage />;
     case 'account': return <AccountPage />;
     case 'stats': return <StatsPage />;
+    case 'together': return <TogetherPage />;
     case 'now-playing': openNowPlaying(); return <Home />;
     default: return <Home />;
   }

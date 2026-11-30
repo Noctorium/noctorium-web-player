@@ -42,6 +42,11 @@ export class HostedAccount {
    */
   constructor(private emit: (account: NoctoriumAccount) => void, private scrobblesItself: () => string[] = () => []) {}
 
+  /** The account's token while signed in, for a room to know who this is by. */
+  get token() {
+    return this.kept?.token;
+  }
+
   start() {
     this.send();
     if (this.kept) void this.refresh();
