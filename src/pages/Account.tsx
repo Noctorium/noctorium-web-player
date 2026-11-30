@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { send, usePart } from '../live';
 import { Cover } from '../components/Common';
+import { PeopleSection } from './People';
 import { AccountRow, Row } from './Settings';
 
 /*
@@ -73,6 +74,7 @@ export function AccountPage() {
               <button className="button small" disabled={busy || !name.trim() || name === account.name} onClick={() => profile('name', { name: name.trim() })}>Save</button>
             </Row>
           </section>
+          <PeopleSection />
           <section>
             <h2 className="legend">Sign-in and security</h2>
             {(account.hasPassword || needsCode) && (

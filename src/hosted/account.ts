@@ -1,4 +1,5 @@
-import type { NoctoriumAccount, Track } from '../types';
+import type { NoctoriumAccount, People, Track } from '../types';
+import { HostedPeople } from './people';
 import { load, save } from './store';
 
 /*
@@ -17,7 +18,7 @@ const RENEW_MS = 5 * 60_000;
 interface Kept { token: string; name: string; email: string }
 
 /** What the account page needs of /me, beside the name and email: asked again at each refresh, so not kept. */
-type Me = Pick<NoctoriumAccount, 'avatar' | 'hasPassword' | 'twoStep' | 'linked'>;
+type Me = Pick<NoctoriumAccount, 'avatar' | 'hasPassword' | 'twoStep' | 'linked' | 'username' | 'private' | 'friends' | 'followers' | 'following'>;
 
 /** Whether a listen counts, as every Noctorium counts it: half a minute, or half the song if it is shorter. */
 export function listenCounts(heardMs: number, durationMs: number): boolean {
@@ -40,7 +41,18 @@ export class HostedAccount {
    * [scrobblesItself]: the sites this page already tells by itself -- its own ListenBrainz connection -- which the
    * service then leaves out when it scrobbles for this page to what the account has linked.
    */
-  constructor(private emit: (account: NoctoriumAccount) => void, private scrobblesItself: () => string[] = () => []) {}
+  constructor(private emit: (account: NoctoriumAccount) => void, private scrobblesItself: () => string[] = () => [], people: (people: People) => void = () => undefined) {
+    this.people = new HostedPeople(async (path, body) => {
+      const reply = await this.call(path, body && { method: 'POST', body: JSON.stringify(body) });
+      if (!reply) throw new Error('The Noctorium service could not be reached. Try again.');
+      const said = await reply.json().catch(() => ({}));
+      if (!reply.ok) throw new Error(said.error ?? 'That did not go through.');
+      return said;
+    }, people, () => void this.refresh());
+  }
+
+  /** Finding and following people. */
+  readonly people: HostedPeople;
 
   /** The account's token while signed in, for a room to know who this is by. */
   get token() {
@@ -82,7 +94,7 @@ export class HostedAccount {
     if (user && this.kept) {
       this.kept = { ...this.kept, name: user.displayName ?? this.kept.name, email: user.email ?? this.kept.email };
       save('account', this.kept);
-      this.me = { avatar: user.avatarUrl ?? undefined, hasPassword: !!user.hasPassword, twoStep: user.twoStep, linked: user.linked };
+      this.me = { avatar: user.avatarUrl ?? undefined, hasPassword: !!user.hasPassword, twoStep: user.twoStep, linked: user.linked, username: user.username, private: user.private, ...user.people };
       this.send();
     }
     const stats = await this.call('/api/stats?range=all');
@@ -153,6 +165,7 @@ export class HostedAccount {
     save('account', null);
     this.stats = { streams: 0, hours: 0 };
     this.me = {};
+    this.people.clear();
     this.problem = undefined;
     this.message = message;
     this.send();

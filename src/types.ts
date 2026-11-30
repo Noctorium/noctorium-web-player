@@ -542,7 +542,13 @@ export interface NoctoriumAccount { signedIn: boolean; name?: string; email?: st
   /** For the account page, from a Noctorium from 0.40 on: the picture, which proofs a change asks for, and which pictures can be borrowed. */
   avatar?: string; hasPassword?: boolean; twoStep?: { totp: boolean; telegram: boolean }; linked?: { discord: boolean; telegram: boolean };
   /** A profile change on its way, and what the service said against the last one. */
-  profileBusy?: boolean; profileError?: string }
+  profileBusy?: boolean; profileError?: string;
+  /** From a service with people: what the account is found by, whether it is for its friends alone, and how many of each. */
+  username?: string; private?: boolean; friends?: number; followers?: number; following?: number }
+
+/** Somebody on Noctorium, in words; see People.kt in Noctorium-Base. */
+export interface Person { username: string; name: string; avatar?: string; following: boolean; followsYou: boolean; friends: boolean; line: string; followLabel: string; about: string }
+export interface People { query: string; list: 'friends' | 'followers' | 'following'; searching: boolean; found: Person[]; opened?: Person; loading: boolean; nobody: string; error?: string }
 
 export interface State {
   settings?: Settings;
@@ -558,6 +564,7 @@ export interface State {
   together?: Together;
   signIn?: SignIn;
   account?: NoctoriumAccount;
+  people?: People;
   /** From a Noctorium that tells of pasted links; the hosted player sends none. */
   link?: Link;
 }

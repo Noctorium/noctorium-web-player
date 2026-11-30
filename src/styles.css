@@ -1195,3 +1195,8 @@ textarea.field { min-height: 130px; resize: vertical; font-family: ui-monospace,
 .stats-share .row { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .stats-share .track { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; }
 .stats-share .track div { height: 100%; }
+
+/* People, on the account page. */
+.people-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.setting.person { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.person-who { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 180px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

@@ -189,7 +189,9 @@ export class HostedEngine {
     this.account = new HostedAccount(
       (account) => this.store.part('account', account),
       () => (this.prefs.listenbrainzToken ? ['listenbrainz'] : []),
+      (people) => this.store.part('people', people),
     );
+    this.account.people.send();
     this.account.start();
     this.together = new HostedRoom({
       status: () => this.playback.status,
@@ -505,6 +507,12 @@ export class HostedEngine {
       case 'noctoriumBrowserSignIn': return this.account.signIn();
       case 'noctoriumBrowserSignInCancel': return this.account.cancel();
       case 'noctoriumProfile': return this.account.profile(c);
+      case 'peopleSearch': return this.account.people.search(String(c.query ?? ''));
+      case 'peopleList': return this.account.people.show(String(c.list));
+      case 'personOpen': return this.account.people.open(String(c.username));
+      case 'personClose': return this.account.people.close();
+      case 'personFollow': return this.account.people.follow(String(c.username));
+      case 'personRemove': return this.account.people.remove(String(c.username));
       case 'noctoriumAvatar': return this.account.avatar(String(c.jpegBase64 ?? ''));
       case 'noctoriumTelegramCode': return this.account.telegramCode();
       case 'settingsButton': this.prefs.settingsButton = c.placement === 'toolbar' ? 'toolbar' : 'home'; this.savePrefs(); return this.emitSettings();
