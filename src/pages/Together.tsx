@@ -62,7 +62,7 @@ export function TogetherPage() {
           </div>
           <form className="setting" onSubmit={(e) => { e.preventDefault(); send('joinRoom', { code }); }}>
             <div className="label"><strong>Join a room</strong><small>Its code, or its link.</small></div>
-            <input aria-label="Room code or link" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Room code" maxLength={80} autoComplete="off" />
+            <input className="field" style={{ maxWidth: 220 }} aria-label="Room code or link" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Room code" maxLength={80} autoComplete="off" />
             <button className="button" disabled={together.busy || !code.trim()}>Join</button>
           </form>
         </>
