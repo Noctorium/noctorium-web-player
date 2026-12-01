@@ -645,6 +645,11 @@ function SoundSettings({ settings }: { settings: Settings }) {
           <Switch on={settings.skipNonMusic} change={(on) => send('skipNonMusic', { on })} label="Skip non-music" />
         </Row>
       )}
+      {!HOSTED && (
+        <Row setting="noctorium-engine" title="Noctorium engine" detail="Finds YouTube songs, and their audio when the computer plays it, faster. New, so off to begin with: the original engine is used while it is off, and for anything this one cannot find.">
+          <Switch on={!!settings.noctoriumEngine} change={(on) => send('noctoriumEngine', { on })} label="Noctorium engine" />
+        </Row>
+      )}
     </>
   );
 }

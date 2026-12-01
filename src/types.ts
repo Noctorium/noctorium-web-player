@@ -423,6 +423,8 @@ export interface Settings {
   progressBarStyle: string;
   timeDisplay: string;
   skipNonMusic: boolean;
+  /** What finds songs is Noctorium's own engine, not the original. Only where Noctorium itself is the server. */
+  noctoriumEngine?: boolean;
   youtubeHistory: boolean;
   /** A music link pasted into the search box plays at once, with no Enter. Missing from a Noctorium before 0.31.1. */
   playLinksFromSearch?: boolean;

@@ -82,6 +82,7 @@ export const ENTRIES: Entry[] = [
 
   e('listening-sound', 'booster', 'Volume booster', 'Louder than full, from 100% to 1000%, behind a limiter.', ['louder', 'volume boost', 'boost', 'amplify', 'amplifier', 'loudness', 'gain', 'too quiet']),
   e('listening-sound', 'skip-non-music', 'Skip what is not the music in YouTube videos', 'Intros, outros, sponsor reads and talking, as SponsorBlock marks them.', ['sponsorblock', 'sponsor', 'intro', 'outro', 'skip talking'], 'web'),
+  e('listening-sound', 'noctorium-engine', 'Noctorium engine', 'Noctorium’s own way of finding songs, or the original.', ['engine', 'yt-dlp', 'faster', 'extractor'], 'web'),
 
   e('listening-search', 'hybrid-search', 'A search of every service asks', 'Which services a search of all of them asks.', ['search all', 'every service', 'hybrid', 'search sources'], 'web'),
   e('listening-search', 'bangs', 'Bangs', 'Start or end a search with !ytm, !sc and the rest to search one service.', ['bang', 'search shortcut', 'prefix', '!sc', '!ytm', 'search operator']),
