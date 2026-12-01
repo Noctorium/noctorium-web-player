@@ -241,9 +241,16 @@ class Audio {
       if (Hls.isSupported()) {
         // Noctorium's own address wants its cookie; SoundCloud's servers, which the hosted player reads
         // from directly, answer any page only when no cookie is sent.
-        const player = new Hls(HOSTED ? {} : { xhrSetup: (xhr) => { xhr.withCredentials = true; } });
+        const player = new Hls({
+          // The whole song, so that it plays on when the network goes.
+          maxBufferLength: 600,
+          ...(HOSTED ? {} : { xhrSetup: (xhr: XMLHttpRequest) => { xhr.withCredentials = true; } }),
+        });
         player.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) this.report('error', { message: 'The stream could not be read' });
+          if (!data.fatal) return;
+          const failed = () => this.report('error', { message: 'The stream could not be read' });
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && bufferedAhead(a) > 1) this.playOut(player, a, failed);
+          else failed();
         });
         player.on(Hls.Events.BUFFER_CODECS, (_, data) => {
           const track = data.audio ?? data.audiovideo;
@@ -292,7 +299,24 @@ class Audio {
     this.described({ bitsPerSecond: kbits * 1000 });
   }
 
+  /** The network gone with some of the song loaded: that is played first, and loading goes on if the network comes back. */
+  private playOut(player: Hls, a: HTMLAudioElement, failed: () => void) {
+    this.stopPlayOut?.();
+    const online = () => { this.stopPlayOut?.(); player.startLoad(); };
+    const out = () => { this.stopPlayOut?.(); failed(); };
+    window.addEventListener('online', online);
+    a.addEventListener('waiting', out);
+    this.stopPlayOut = () => {
+      window.removeEventListener('online', online);
+      a.removeEventListener('waiting', out);
+      this.stopPlayOut = undefined;
+    };
+  }
+
+  private stopPlayOut?: () => void;
+
   private unload(all = true) {
+    this.stopPlayOut?.();
     this.hls?.destroy();
     this.hls = undefined;
     for (const element of all ? [this.main, this.plain] : [this.current]) {
@@ -302,6 +326,14 @@ class Audio {
     }
     if (all) sound.setReachable(true);
   }
+}
+
+/** The seconds of sound loaded past where [a] is. */
+function bufferedAhead(a: HTMLAudioElement) {
+  for (let i = 0; i < a.buffered.length; i++) {
+    if (a.buffered.start(i) <= a.currentTime + 0.5 && a.buffered.end(i) > a.currentTime) return a.buffered.end(i) - a.currentTime;
+  }
+  return 0;
 }
 
 function clamp(value: number) {
