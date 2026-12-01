@@ -9,7 +9,8 @@ import { Controls, LikeButton, SeekBar, usePosition } from './Player';
 import { TrackList } from './Tracks';
 import { Mic2 } from '../icons';
 import { HOSTED } from '../mode';
-import { useLooks } from '../looks';
+import { useLooks, useMore } from '../looks';
+import { lyricsStyle } from '../pages/MoreSettings';
 import { PlaylistLayout } from './PlaylistLayout';
 import { VolumeButton } from './Volume';
 
@@ -110,6 +111,7 @@ export function LyricsPanel() {
   const position = usePosition(playback);
   const track = playback?.track;
   const box = useRef<HTMLDivElement>(null);
+  const set = lyricsStyle(useMore().lyrics);
 
   // Asked for when the lyrics are shown, as every Noctorium does: eight sources is a lot to ask for nobody.
   useEffect(() => {
@@ -149,7 +151,7 @@ export function LyricsPanel() {
       {lyrics?.loading && !lines.length ? (
         <div style={{ display: 'grid', placeItems: 'center', padding: 50 }}><Spinner /></div>
       ) : lines.length ? (
-        <div ref={box} className={cls('lyrics', !source?.synced && 'plain')}>
+        <div ref={box} className={cls('lyrics', !source?.synced && 'plain', set.className)} style={set.style}>
           {lines.map((line, i) => (
             <p key={i} data-line={i} className={cls(i === active && 'active', i < active && 'sung')}
               onClick={() => { if (source?.synced && line.startMs != null) send('seek', { positionMs: line.startMs }); }}>

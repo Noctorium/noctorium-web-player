@@ -21,7 +21,8 @@ import { TogetherPage } from './pages/Together';
 import { closeNowPlaying, openNowPlaying, useUi } from './ui';
 import { STANDARD_98, windows98Of, windows98Properties } from './windows98';
 import { setIconSet } from './icons';
-import { useLooks } from './looks';
+import { useLooks, useMore } from './looks';
+import { restorePagePicture, usePagePicture } from './pagePicture';
 import { parse as parseBangs } from './base/searchBangs';
 import { accentIsWriting, onAccent } from './base/contrast';
 import { glowImage } from './base/glow';
@@ -117,6 +118,19 @@ function useTheme() {
     setIconSet(looks.iconSet);
     setServiceBadgeStyle(looks.serviceBadgeStyle);
   }, [looks.playerBar, looks.iconSet, looks.serviceBadgeStyle]);
+  const { buttonShape } = useMore();
+  useLayoutEffect(() => { document.documentElement.dataset.buttons = buttonShape.toLowerCase(); }, [buttonShape]);
+  // Whether this device is dark, for a theme that turns with it: told to whatever keeps the settings, now and as it changes.
+  const turns = settings?.more?.dayAndNight.mode === 'SYSTEM';
+  const connected = useLive((l) => l.connection) === 'open';
+  useEffect(() => {
+    if (!turns || !(connected || HOSTED)) return;
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const tell = () => { send('systemDark', { on: dark.matches }); };
+    tell();
+    dark.addEventListener('change', tell);
+    return () => dark.removeEventListener('change', tell);
+  }, [turns, connected]);
 }
 
 /** The services a bang can choose, by its mode, for the search box to say where a search is going. */
@@ -335,6 +349,19 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
+/** The listener's own picture, behind everything the page draws, with the page's colour over it. */
+function PagePicture() {
+  const picture = usePagePicture();
+  useEffect(() => { void restorePagePicture(); }, []);
+  useLayoutEffect(() => { document.documentElement.classList.toggle('pictured', !!picture); }, [!!picture]);
+  if (!picture) return null;
+  return (
+    <div className="page-picture" aria-hidden style={{ ['--dim' as string]: `${picture.dim}%` }}>
+      <img src={picture.url} alt="" style={{ filter: picture.blur ? `blur(${picture.blur}px)` : undefined, inset: -picture.blur * 2, width: `calc(100% + ${picture.blur * 4}px)`, height: `calc(100% + ${picture.blur * 4}px)` }} />
+    </div>
+  );
+}
+
 export function App() {
   useTheme();
   useKeys();
@@ -359,6 +386,7 @@ export function App() {
 
   return (
     <div className="app">
+      <PagePicture />
       {skin && <WindowTitle />}
       <Sidebar />
       <main className="main">

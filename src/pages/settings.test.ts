@@ -7,7 +7,7 @@ import { search } from '../base/settingsSearch';
  * search cannot find, or a match that jumps to nothing, is what this keeps out. The settings are read from the
  * pages' source, where each is marked `setting="…"`.
  */
-const sources = import.meta.glob(['./Settings.tsx', '../hosted/Settings.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sources = import.meta.glob(['./Settings.tsx', './MoreSettings.tsx', '../hosted/Settings.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const marked = new Set(Object.values(sources).flatMap((text) => [...text.matchAll(/setting="([\w-]+)"/g)].map((m) => m[1])));
 
 describe('the settings and their search', () => {

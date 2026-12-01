@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { live, send, usePart } from './live';
 import { DEFAULT_QUEUE_COLUMNS, normalisedColumns } from './base/looks';
+import { DEFAULT_MORE, type More } from './base/more';
 
 /*
  * The look's choices that came with the desktop-music-player look, wherever each is kept.
@@ -66,6 +67,11 @@ export function useLooks(): Looks {
     iconSet: settings?.iconSet ?? mine.iconSet,
     serviceBadgeStyle: settings?.serviceBadgeStyle ?? mine.serviceBadgeStyle,
   };
+}
+
+/** What came with 0.50, as Noctorium keeps it; a Noctorium from before it looks as it always did. */
+export function useMore(): More {
+  return usePart('settings')?.more ?? DEFAULT_MORE;
 }
 
 /** Changes a choice where it is kept. */

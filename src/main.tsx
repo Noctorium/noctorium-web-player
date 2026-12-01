@@ -5,6 +5,7 @@ import { live } from './live';
 import './styles.css';
 import './looks.css';
 import './skins.css';
+import './more.css';
 
 live.start();
 

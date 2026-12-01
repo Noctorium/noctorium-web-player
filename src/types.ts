@@ -502,7 +502,7 @@ export interface Settings {
   iconSets?: Choice[];
   homePlay?: string;
   homePlays?: Choice[];
-  /** How Home is laid out, by Base's HomeLayout: one so far. */
+  /** How Home is laid out, by Base's HomeLayout. */
   homeLayout?: string;
   /**
    * Whether the first-time setup is finished or skipped. Absent from a Noctorium from before there was one, which is
@@ -510,6 +510,8 @@ export interface Settings {
    */
   setupDone?: boolean;
   homeLayouts?: Choice[];
+  /** The volume's look, day and night, own themes and looks, the buttons and the lyrics. From 0.50 on. */
+  more?: import('./base/more').More;
   /**
    * How the badge that says where a song comes from is drawn, by ServiceBadgeStyle's name -- MARKS, each service's
    * own, or LETTERS, as the badges were -- and the choices. A Noctorium from before the marks sends neither.

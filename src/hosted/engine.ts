@@ -17,7 +17,9 @@ import { choose, findLyrics } from './lyrics';
 import { HostedAccount, listenCounts } from './account';
 import { HostedRoom } from './together';
 import { everything, forget, load, save } from './store';
-import { accents, colours, coverColour, themes, wantsArtwork } from './themes';
+import { accents, colours, coverColour, customTheme, themes, wantsArtwork } from './themes';
+import { changeMore, moreOf, readDayAndNight, type KeptMore } from './more';
+import { dueTheme, pickedTheme } from '../base/more';
 import { youtube } from './youtube';
 
 /*
@@ -67,6 +69,8 @@ interface Prefs {
   serviceBadgeStyle: string;
   /** Where Settings is: beside the picture at the top, or among the pages. */
   settingsButton?: 'home' | 'toolbar';
+  /** What came with 0.50: see hosted/more.ts. */
+  more?: KeptMore;
 }
 
 const DEFAULTS: Prefs = {
@@ -89,6 +93,8 @@ export const PREVIOUS_RESTARTS_AFTER_MS = 5000;
 const isYouTube = (t: Track) => t.provider === 'YOUTUBE_MUSIC' || t.provider === 'YOUTUBE_VIDEO';
 
 class Problem extends Error {}
+
+const minuteOfDay = () => { const now = new Date(); return now.getHours() * 60 + now.getMinutes(); };
 
 /** No search yet, in [mode]. */
 function searchFrom(mode: Search['mode']): Search {
@@ -232,15 +238,50 @@ export class HostedEngine {
     this.store.part('search', this.search);
     this.store.part('lyrics', this.lyrics);
     this.loadHome();
+    // The day and the night turn by themselves.
+    this.turnTheme();
+    window.setInterval(() => this.turnTheme(), 30_000);
     window.addEventListener('pagehide', () => this.persistPosition());
   }
 
   // ------------------------------------------------------------ parts
 
+  /** Whether the device is dark, as the page sees it, for a theme that turns with it. */
+  private systemDark?: boolean;
+
+  /** Puts on the theme that is due, if another is on. */
+  private turnTheme() {
+    const due = dueTheme(readDayAndNight(this.prefs.more?.dayAndNight), minuteOfDay(), this.systemDark);
+    if (!due || due === this.prefs.theme) return;
+    this.prefs.theme = due;
+    this.savePrefs();
+    this.refreshArtwork();
+  }
+
+  /** One of 0.50's commands, and true, or false for a command that is not one. */
+  private changeMore(c: Command): boolean {
+    let after: Prefs | undefined;
+    try {
+      after = changeMore(this.prefs, c as Record<string, unknown>, colours(this.prefs.theme, this.prefs.accent, this.artworkColour, this.prefs.more?.customTheme));
+    } catch (e) {
+      throw new Problem((e as Error).message);
+    }
+    if (!after) return false;
+    // A theme of one's own, picked by hand, takes the place of the one on now, as any other does.
+    if (after.theme === 'CUSTOM' && c.type !== 'lookUse' && c.type !== 'lookUndo' && this.prefs.more?.dayAndNight) {
+      after.more = { ...after.more, dayAndNight: pickedTheme(readDayAndNight(this.prefs.more.dayAndNight), 'CUSTOM', minuteOfDay(), this.systemDark) };
+    }
+    this.prefs = after;
+    this.savePrefs();
+    this.turnTheme();
+    this.refreshArtwork();
+    return true;
+  }
+
   private emitSettings() {
     const p = this.prefs;
     const settings: Settings = {
-      theme: p.theme, themes, colours: colours(p.theme, p.accent, this.artworkColour), accent: p.accent, accents: Object.keys(accents),
+      theme: p.theme, themes: p.more?.customTheme ? [...themes, customTheme(p.more.customTheme)] : themes, colours: colours(p.theme, p.accent, this.artworkColour, p.more?.customTheme), accent: p.accent, accents: Object.keys(accents),
       progressBarStyle: p.progressBarStyle, timeDisplay: p.timeDisplay, skipNonMusic: false, youtubeHistory: false,
       lyricsProvider: p.lyricsProvider, discord: false, animations: p.animations, taskbarClock: p.taskbarClock,
       youtube: { status: 'disconnected' }, soundcloud: { status: 'disconnected' }, youtubeChannel: '', soundCloudUsername: '',
@@ -255,6 +296,7 @@ export class HostedEngine {
       setupDone: p.setupDone !== false,
       serviceBadgeStyle: p.serviceBadgeStyle, serviceBadgeStyles: SERVICE_BADGE_STYLES,
       settingsButton: p.settingsButton ?? 'home',
+      more: moreOf(p.more),
     };
     this.store.part('settings', settings);
   }
@@ -343,6 +385,7 @@ export class HostedEngine {
       case 'roomForEveryone': return this.together.act({ type: 'everyone', on: !!c.on });
     }
     if (this.together.inRoom && this.inRoom(c, track)) return;
+    if (this.changeMore(c)) return;
     switch (c.type) {
       case 'toggle': return this.toggle();
       case 'seek': return this.seek(Number(c.positionMs));
@@ -484,9 +527,11 @@ export class HostedEngine {
         return;
       }
       case 'sleep': return this.setSleep(c);
+      case 'systemDark': this.systemDark = !!c.on; return this.turnTheme();
       case 'theme':
-        if (!themes.some((t) => t.name === c.name)) throw new Problem('No such theme');
+        if (!themes.some((t) => t.name === c.name) && !(c.name === 'CUSTOM' && this.prefs.more?.customTheme)) throw new Problem('No such theme');
         this.prefs.theme = String(c.name);
+        this.prefs.more = { ...this.prefs.more, dayAndNight: pickedTheme(readDayAndNight(this.prefs.more?.dayAndNight), this.prefs.theme, minuteOfDay(), this.systemDark) };
         this.savePrefs();
         return this.refreshArtwork();
       case 'accent':

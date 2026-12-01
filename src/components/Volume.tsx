@@ -1,8 +1,13 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronsUp, Volume1, Volume2, VolumeX } from '../icons';
-import { send, usePart } from '../live';
+import { live, send, usePart } from '../live';
 import { openMenu } from '../ui';
-import { cls } from '../util';
+import { SPEEDS, cls, speedName } from '../util';
+import { HOSTED } from '../mode';
+import { useMore } from '../looks';
+import { QUICK_LEVELS, showsBoost, showsMute, stepped } from '../base/more';
+import { VolumeFace, useVolumeStyle } from './VolumeFace';
 import { useReach } from '../reach';
 import * as VolumeBoost from '../base/volumeBoost';
 import type { Playback } from '../types';
@@ -25,27 +30,93 @@ export function VolumeIcon({ playback, size = 18 }: { playback?: Playback; size?
   return <Icon size={size} />;
 }
 
-/** The volume button: the speaker, and the boost beside it while it is on where the music is. */
-export function VolumeButton({ className, size = 18 }: { className?: string; size?: number }) {
+/** How long the pointer may be off the speaker and its pop-out before one that opened by pointing closes. */
+const HOVER_PATIENCE_MS = 350;
+
+/**
+ * The volume button: the speaker, and the boost beside it while it is on where the music is. It opens the pop-out on a
+ * click, or while pointed at, or mutes with the slider beside it ([inline], in a bar with no slider of its own) -- and
+ * however it opens, a right click, a tap of a finger or a boost left on opens it, so nothing in it is out of reach.
+ */
+export function VolumeButton({ className, size = 18, inline }: { className?: string; size?: number; inline?: boolean }) {
   const playback = usePart('playback');
   const reach = useReach();
+  const { volume: look } = useMore();
+  const button = useRef<HTMLButtonElement>(null);
+  const closing = useRef(0);
+  const [float, setFloat] = useState<{ right: number; bottom: number } | null>(null);
+  const hovers = look.opens === 'HOVER';
+  const point = (on: boolean) => {
+    window.clearTimeout(closing.current);
+    if (!hovers) return;
+    if (!on) { closing.current = window.setTimeout(() => setFloat(null), HOVER_PATIENCE_MS); return; }
+    const box = button.current!.getBoundingClientRect();
+    setFloat({ right: Math.max(8, window.innerWidth - box.right), bottom: window.innerHeight - box.top + 6 });
+  };
+  useEffect(() => () => window.clearTimeout(closing.current), []);
+  // A wheel over the speaker, as steps of the volume: several notches at once count from where the last one left it.
+  useEffect(() => {
+    const element = button.current;
+    if (!element || !look.scroll) return;
+    let wanted = 0;
+    let at = 0;
+    const wheel = (e: WheelEvent) => {
+      if (!e.deltaY) return;
+      e.preventDefault();
+      const now = performance.now();
+      wanted = stepped(look, now - at < 500 ? wanted : live.state.playback?.volume ?? 0.72, e.deltaY < 0 ? 1 : -1);
+      at = now;
+      send('volume', { value: wanted });
+    };
+    // Not passive, as React's own is: the page under it would scroll as well.
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => element.removeEventListener('wheel', wheel);
+  }, [look.scroll, look.step]);
   const percent = boostPercent(playback);
   const boosted = VolumeBoost.isOn(percent) && reach.boost.available;
   return (
+    <>
     <button
+      ref={button}
       className={cls('round-button volume-button', boosted && 'boosted', className)}
       aria-label={boosted ? `Volume, boosted to ${VolumeBoost.percentLabel(percent)}` : 'Volume'}
       title={boosted ? `Boosted to ${VolumeBoost.percentLabel(percent)}` : 'Volume'}
-      onClick={(e: MouseEvent<HTMLButtonElement>) => openMenu(e, <VolumePopover />)}
+      onClick={(e: MouseEvent<HTMLButtonElement>) => {
+        const touched = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
+        if (look.opens === 'CLICK' || boosted || touched) openMenu(e, <VolumePopover />);
+        else send('mute');
+      }}
+      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); openMenu(e, <VolumePopover />); }}
+      onPointerEnter={(e) => { if (e.pointerType !== 'touch') point(true); }}
+      onPointerLeave={() => point(false)}
     >
       <VolumeIcon playback={playback} size={size} />
       {boosted && <span className="boost-mark">{VolumeBoost.timesLabel(percent)}</span>}
     </button>
+    {inline && look.opens === 'INLINE' && <VolumeSlider />}
+    {float && hovers && createPortal(
+      <div className="menu volume-float" style={float} onPointerEnter={() => point(true)} onPointerLeave={() => point(false)}><VolumePopover /></div>,
+      document.body,
+    )}
+    </>
   );
 }
 
 /** The volume slider, as the Centred bar has it beside the button. */
 export function VolumeSlider({ className }: { className?: string }) {
+  const playback = usePart('playback');
+  const { volume: look } = useMore();
+  const style = useVolumeStyle(look);
+  const value = playback?.muted ? 0 : playback?.volume ?? 0.72;
+  // Always beside the speaker, it is in the listener's own look; a dial and a tall slider have no room in a bar.
+  if (look.opens === 'INLINE' && (look.style !== 'THEME' || look.shape === 'PILL' || look.shape === 'STEPS')) {
+    const shape = look.shape === 'PILL' || look.shape === 'STEPS' ? look.shape : 'CARD';
+    return <span className="volume-inline" style={style}><VolumeFace look={{ ...look, shape }} volume={value} muted={!!playback?.muted} change={setVolume} /></span>;
+  }
+  return <PlainSlider className={className} />;
+}
+
+function PlainSlider({ className }: { className?: string }) {
   const playback = usePart('playback');
   const value = playback?.muted ? 0 : playback?.volume ?? 0.72;
   return (
@@ -63,21 +134,51 @@ export function VolumeSlider({ className }: { className?: string }) {
   );
 }
 
+const setVolume = (value: number) => { send('volume', { value }); };
+
 export function VolumePopover() {
   const playback = usePart('playback');
-  const volume = playback?.muted ? 0 : playback?.volume ?? 0.72;
+  const settings = usePart('settings');
+  const reach = useReach();
+  const { volume: look } = useMore();
+  const style = useVolumeStyle(look);
+  const muted = !!playback?.muted;
+  const volume = muted ? 0 : playback?.volume ?? 0.72;
+  const plain = look.shape === 'CARD' && look.style === 'THEME';
+  const own = look.style !== 'THEME';
+  const figure = look.percentage && look.shape !== 'DIAL' && look.shape !== 'NUMBER';
+  const mute = showsMute(look, muted) && (
+    <button className="round-button" data-keep aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => send('mute')}>
+      <VolumeIcon playback={playback} />
+    </button>
+  );
+  const boost = showsBoost(look, VolumeBoost.isOn(boostPercent(playback)) && reach.boost.available);
   return (
-    <div className="volume-popover">
+    <div className={cls('volume-popover', own && `vstyled vbox-${look.style}`)} style={style as CSSProperties}>
       <div className="heading">Volume</div>
-      <div className="volume-row">
-        <button className="round-button" data-keep aria-label={playback?.muted ? 'Unmute' : 'Mute'} onClick={() => send('mute')}>
-          <VolumeIcon playback={playback} />
-        </button>
-        <VolumeSlider />
-        <span className="figure">{Math.round(volume * 100)}%</span>
-      </div>
-      <hr />
-      <BoostControl />
+      {plain ? (
+        <div className="volume-row">
+          {mute}
+          <PlainSlider />
+          {figure && <span className="figure">{Math.round(volume * 100)}%</span>}
+        </div>
+      ) : (
+        <>
+          <div className="volume-stage"><VolumeFace look={look} volume={playback?.volume ?? 0.72} muted={muted} change={setVolume} /></div>
+          {(mute || figure) && <div className="volume-row">{mute}<span style={{ flex: 1 }} />{figure && <span className="figure">{muted ? 'Muted' : `${Math.round(volume * 100)}%`}</span>}</div>}
+        </>
+      )}
+      {look.quickLevels && (
+        <div className="volume-levels">
+          {QUICK_LEVELS.map((level) => (
+            <button key={level} data-keep className={cls(!muted && Math.round(volume * 100) === level && 'on')} onClick={() => setVolume(level / 100)}>{level}%</button>
+          ))}
+        </div>
+      )}
+      {boost && <><hr /><BoostControl /></>}
+      {look.speed && !HOSTED && (
+        <><hr /><div className="volume-levels">{SPEEDS.map((s) => <button key={s} data-keep className={cls(Math.abs((settings?.playbackSpeed ?? 1) - s) < 0.01 && 'on')} onClick={() => send('speed', { value: s })}>{speedName(s)}</button>)}</div></>
+      )}
     </div>
   );
 }

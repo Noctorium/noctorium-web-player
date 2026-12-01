@@ -5,6 +5,7 @@ import { feed } from '../feed';
 import { useReach } from '../reach';
 import { useLooks } from '../looks';
 import { shownWith, wants } from '../base/looks';
+import { drawSound } from '../base/drawSound';
 import { BAND_COUNT, FRAME_MS, settle } from '../base/visualiser';
 import { cls } from '../util';
 
@@ -27,6 +28,7 @@ export function Visualiser({ className }: { className?: string }) {
   const playback = usePart('playback');
   const style = looks.visualiser;
   const shown = shownWith(style, reach.analysis);
+  const spectrum = wants(shown) === 'SPECTRUM';
   const local = reach.where === 'here';
   const box = useRef<HTMLCanvasElement>(null);
 
@@ -65,14 +67,14 @@ export function Visualiser({ className }: { className?: string }) {
         lastRead = now;
         read();
       }
-      if (shown === 'BARS') for (let i = 0; i < BAND_COUNT; i++) bars[i] = settle(bars[i], measuredBands[i], elapsed);
+      if (spectrum) for (let i = 0; i < BAND_COUNT; i++) bars[i] = settle(bars[i], measuredBands[i], elapsed);
       else for (let i = 0; i < 2; i++) { peaks[i] = settle(peaks[i], measuredPeaks[i], elapsed); rms[i] = settle(rms[i], measuredRms[i], elapsed); }
       paint();
     };
 
     const read = () => {
       if (local) {
-        if (shown === 'BARS') { if (!sound.spectrum(measuredBands)) measuredBands.fill(0); }
+        if (spectrum) { if (!sound.spectrum(measuredBands)) measuredBands.fill(0); }
         else {
           const heard = sound.levels(measuredPeaks, measuredRms);
           if (!heard) { measuredPeaks.fill(0); measuredRms.fill(0); }
@@ -82,7 +84,7 @@ export function Visualiser({ className }: { className?: string }) {
       }
       const f = feed.frame;
       const fresh = f && performance.now() - feed.at < STALE_MS;
-      if (shown === 'BARS') for (let i = 0; i < BAND_COUNT; i++) measuredBands[i] = fresh ? f.bands[i] ?? 0 : 0;
+      if (spectrum) for (let i = 0; i < BAND_COUNT; i++) measuredBands[i] = fresh ? f.bands[i] ?? 0 : 0;
       else {
         channels = fresh && f.peaks.length ? Math.min(2, f.peaks.length) : 2;
         for (let i = 0; i < 2; i++) {
@@ -114,6 +116,8 @@ export function Visualiser({ className }: { className?: string }) {
           context.fillStyle = h <= floor ? dim : colour;
           context.fillRect(x, height - h, w, h);
         }
+      } else if (spectrum) {
+        drawSound(context, shown, bars, width, height, ratio, colour, dim);
       } else {
         const rows = channels === 1 ? 1 : 2;
         const gap = Math.round(3 * ratio);
@@ -148,7 +152,7 @@ export function Visualiser({ className }: { className?: string }) {
     );
   }
   return (
-    <div className={cls('visualiser', shown === 'BARS' ? 'bars' : 'meter', className)} aria-hidden>
+    <div className={cls('visualiser', spectrum ? 'bars' : 'meter', className)} aria-hidden>
       <canvas ref={box} />
       {shown === 'LEVEL_METER' && <span className="channels"><i>L</i><i>R</i></span>}
     </div>

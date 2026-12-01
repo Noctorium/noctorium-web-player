@@ -3,6 +3,7 @@ import {
   ArrowLeft, ArrowRight, Check, ExternalLink, Headphones, Info, Link2, ListMusic, Monitor, Palette, Pause, Play, Plus, Search as SearchIcon, Shuffle,
   SkipForward, Smartphone, TriangleAlert, Upload, User, Globe, Heart,
 } from '../icons';
+import { ButtonSettings, DayAndNightSettings, LookSettings, LyricsSettings, OwnThemes, PagePictureSettings, VolumeSettings } from './MoreSettings';
 import { live, send, usePart } from '../live';
 import { go, useRoute } from '../router';
 import { SPEEDS, cls, providerName, speedName } from '../util';
@@ -135,7 +136,7 @@ function CopyField({ value, label, what, children }: { value: string; label: str
 }
 
 /** A setting drawn as a block of its own -- the themes, the accents -- under a heading, found by the search all the same. */
-function Block({ setting, title, children }: { setting: string; title: string; children: ReactNode }) {
+export function Block({ setting, title, children }: { setting: string; title: string; children: ReactNode }) {
   return (
     <div className="setting-block" data-setting={setting}>
       <h2>{title}</h2>
@@ -145,7 +146,7 @@ function Block({ setting, title, children }: { setting: string; title: string; c
 }
 
 /** Choices drawn as cards with what each does, for the looks whose names alone say little. */
-function Cards({ choices, chosen, choose, extra }: { choices: Choice[]; chosen?: string; choose: (name: string) => void; extra?: (choice: Choice) => ReactNode }) {
+export function Cards({ choices, chosen, choose, extra }: { choices: Choice[]; chosen?: string; choose: (name: string) => void; extra?: (choice: Choice) => ReactNode }) {
   return (
     <div className="choice-cards" role="radiogroup">
       {choices.map((c) => (
@@ -160,7 +161,7 @@ function Cards({ choices, chosen, choose, extra }: { choices: Choice[]; chosen?:
   );
 }
 
-function Chips({ choices, chosen, choose }: { choices: [string, string][]; chosen?: string; choose: (name: string) => void }) {
+export function Chips({ choices, chosen, choose }: { choices: [string, string][]; chosen?: string; choose: (name: string) => void }) {
   return (
     <div className="chips flush">
       {choices.map(([id, label]) => <button key={id} className={cls('chip', chosen === id && 'on')} onClick={() => choose(id)}>{label}</button>)}
@@ -432,6 +433,7 @@ function ThemeSettings({ settings }: { settings: Settings }) {
   const skinned = !!skinOf(settings);
   return (
     <>
+      {settings.more && <LookSettings />}
       <Block setting="theme" title="Theme">
         <div className="themes">
           {settings.themes.map((t) => (
@@ -459,6 +461,8 @@ function ThemeSettings({ settings }: { settings: Settings }) {
       <Row setting="animations" title="Animations" detail="Pages ease in and covers lift. Off makes every change instant.">
         <Switch on={settings.animations} change={(on) => send('animations', { on })} label="Animations" />
       </Row>
+      {settings.more && <><DayAndNightSettings /><OwnThemes /></>}
+      <PagePictureSettings />
     </>
   );
 }
@@ -484,6 +488,7 @@ function PlayerSettings({ settings }: { settings: Settings }) {
       <Block setting="seek-bar" title="Seek bar">
         <Chips choices={bars} chosen={settings.progressBarStyle} choose={(name) => send('seekBar', { name })} />
       </Block>
+      {settings.more && <VolumeSettings />}
       <Row setting="time-display" title="The figure on the right of the seek bar">
         <Chips choices={[['TOTAL', 'Total length'], ['REMAINING', 'Time left']]} chosen={settings.timeDisplay} choose={(name) => send('timeDisplay', { name })} />
       </Row>
@@ -496,11 +501,12 @@ function PlayerSettings({ settings }: { settings: Settings }) {
         />
         <p className="setting-note">Standard and Line are Lucide (ISC); the others are Material Icons (Apache 2.0), in the styles the desktop and the phone draw them in.</p>
       </Block>
+      {settings.more && <ButtonSettings />}
       <Row setting="settings-button" title="Settings button" detail="A gear at the top beside your picture, or Settings among the pages in the sidebar and tab bar.">
         <Chips choices={[['home', 'Home screen'], ['toolbar', 'Toolbar']]} chosen={settings.settingsButton ?? 'home'} choose={(placement) => send('settingsButton', { placement })} />
       </Row>
       <Row setting="home-layout" title="Home layout" wide
-        detail={<>{(settings.homeLayouts?.length ? settings.homeLayouts : HOME_LAYOUTS).find((c) => c.name === (settings.homeLayout ?? 'CLASSIC'))?.description} More layouts are on their way.</>}>
+        detail={<>{(settings.homeLayouts?.length ? settings.homeLayouts : HOME_LAYOUTS).find((c) => c.name === (settings.homeLayout ?? 'CLASSIC'))?.description}</>}>
         <Chips choices={(settings.homeLayouts?.length ? settings.homeLayouts : HOME_LAYOUTS).map((c) => [c.name, c.title])} chosen={settings.homeLayout ?? 'CLASSIC'} choose={(name) => send('homeLayout', { name })} />
       </Row>
       <Block setting="service-badges" title="Service badge style">
@@ -542,6 +548,7 @@ function NowPlayingSettings() {
       <Row setting="status-bar" title="Status bar" detail="Along the foot of the Playlist layout: the stream’s format as far as it is known, and how far into the queue it is, of how long the queue is.">
         <Switch on={looks.statusBar} change={(on) => setLook('statusBar', on)} label="Status bar" />
       </Row>
+      {settings?.more && <LyricsSettings />}
     </>
   );
 }

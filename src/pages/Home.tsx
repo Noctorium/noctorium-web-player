@@ -33,7 +33,7 @@ export function Home() {
     settings?.spotifyConnected || !!settings?.vk?.connected || !!settings?.bandcamp?.username ||
     !!settings?.appleMusic?.connected || !!settings?.deezer?.found || !!settings?.tidal?.connected;
   return (
-    <>
+    <div className={`home home-${settings?.homeLayout ?? 'CLASSIC'}`}>
       <h1 className="page-title">{greeting()}</h1>
       <div className="chips">
         {filters.map(([id, label]) => (
@@ -63,6 +63,6 @@ export function Home() {
       ) : (
         <Empty icon={<Disc3 size={44} />} title="Nothing here yet">{home.error ?? (HOSTED ? 'Search for something to play.' : 'Search for something to play, or sign in to see your own music.')}</Empty>
       ))}
-    </>
+    </div>
   );
 }

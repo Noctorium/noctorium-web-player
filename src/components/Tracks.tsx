@@ -1,5 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
-import { Download, FileAudio, Heart, Link2, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Pin, Play, Plus, ExternalLink, Radio, Trash2, X } from '../icons';
+import { Download, FileAudio, Link2, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Pin, Play, Plus, ExternalLink, Radio, Trash2, X } from '../icons';
+import { LikeIcon } from './LikeIcon';
 import { HOSTED } from '../mode';
 import type { LocalPlaylist, Playlist, Track } from '../types';
 import { live, send, usePart } from '../live';
@@ -132,7 +133,7 @@ export function TrackRow({ track, number, playing, paused, liked, likeable, comp
       <div className="actions">
         {!compact && likeable && (
           <button className={cls('round-button like', liked && 'on')} aria-label={liked ? 'Unlike' : 'Like'} onClick={() => send('like', { track })}>
-            <Heart size={17} fill={liked ? 'currentColor' : 'none'} />
+            <LikeIcon size={17} liked={liked} />
           </button>
         )}
         {extra}
@@ -165,7 +166,7 @@ export function TrackMenu({ track, context, index }: { track: Track; context?: C
       <button data-keep onClick={(e) => openMenu(e, <AddToPlaylist track={track} />)}><ListPlus size={17} /> Add to a playlist…</button>
       <hr />
       {canLike(likes, track) && (
-        <button onClick={() => send('like', { track })}><Heart size={17} fill={liked ? 'currentColor' : 'none'} /> {liked ? 'Remove from your likes' : HOSTED ? 'Like' : `Like on ${providerName[track.provider]}`}</button>
+        <button onClick={() => send('like', { track })}><LikeIcon size={17} liked={liked} /> {liked ? 'Remove from your likes' : HOSTED ? 'Like' : `Like on ${providerName[track.provider]}`}</button>
       )}
       {HOSTED && <button onClick={() => send('radio', { track })}><Radio size={17} /> Start a radio from it</button>}
       {/* A Bandcamp song is for listening here; the file is the artist's to sell, from its page below. */}

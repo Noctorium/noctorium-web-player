@@ -8,6 +8,7 @@
 export const seekBarStyles: [string, string][] = [
   ['MINIMAL', 'Minimal'], ['MATERIAL', 'Material'], ['WAVE', 'Wave'], ['SEGMENTS', 'Segments'], ['CAPSULE', 'Capsule'],
   ['BARS', 'Bars'], ['BEADS', 'Beads'], ['NEON', 'Neon'], ['RULER', 'Ruler'], ['CLASSIC', 'Classic'], ['LUNA', 'Luna'], ['SLIDER', 'Slider'],
+  ['GRADIENT', 'Gradient'], ['DOTTED', 'Dotted'], ['THICK', 'Thick'], ['CASSETTE', 'Cassette'],
 ];
 
 /** The Slider: a thin groove, top to bottom, and the radius of its small round handle, like a desktop's own. */
@@ -30,6 +31,16 @@ export const BEAD_HEAD_RADIUS = 5;
 export const RULER_TICK = 6;
 export const RULER_MAJOR_TICK = 12;
 export const RULER_POINTER = 8;
+
+/** The cassette: its reels' largest and smallest, as radii. */
+export const CASSETTE_REEL = 11;
+export const CASSETTE_HUB = 4;
+
+/** How far a reel is wound, as a radius between hub and full, for [share] of the tape on it: wound in layers, so by its root. */
+export function reelRadius(share: number): number {
+  const hub = CASSETTE_HUB * CASSETTE_HUB;
+  return Math.sqrt(hub + (CASSETTE_REEL * CASSETTE_REEL - hub) * Math.min(1, Math.max(0, share)));
+}
 
 /** How many swells a song's bars rise and fall through from end to end, and how finely they are made. */
 const BARS_SECTIONS = 8;

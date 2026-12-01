@@ -12,6 +12,10 @@ export interface Choice { name: string; title: string; description?: string }
 /** The visualiser in the Playlist layout's info bar. Real audio only: see shownWith. */
 export const VISUALISER_STYLES: (Choice & { wants: AnalysisKind })[] = [
   { name: 'BARS', title: 'Bars', description: 'A bar for each part of the sound, from the bass up, moving with the music.', wants: 'SPECTRUM' },
+  { name: 'WAVE', title: 'Wave', description: 'The same sound as one smooth line, rising and falling.', wants: 'SPECTRUM' },
+  { name: 'MIRROR', title: 'Mirror', description: 'Bars growing up and down from the middle, the bass at the centre.', wants: 'SPECTRUM' },
+  { name: 'DOTS', title: 'Dots', description: 'Columns of dots, lit as high as the sound reaches.', wants: 'SPECTRUM' },
+  { name: 'RING', title: 'Ring', description: 'The sound round a circle, in rays out from it.', wants: 'SPECTRUM' },
   { name: 'LEVEL_METER', title: 'Level meter', description: 'How loud each channel is, the way a mixing desk’s meters show it.', wants: 'LEVELS' },
   { name: 'OFF', title: 'Off', description: 'No visualiser, and nothing measured for one.', wants: 'NONE' },
 ];
@@ -27,7 +31,7 @@ export function wants(style: string): AnalysisKind {
  */
 export function shownWith(style: string, available: AnalysisKind): string {
   if (style === 'OFF' || available === 'NONE') return 'OFF';
-  if (style === 'BARS' && available === 'LEVELS') return 'LEVEL_METER';
+  if (wants(style) === 'SPECTRUM' && available === 'LEVELS') return 'LEVEL_METER';
   return style;
 }
 
@@ -68,9 +72,11 @@ export const SERVICE_BADGE_STYLES: Choice[] = [
   { name: 'LETTERS', title: 'Letters', description: 'The service’s short name, YTM, SC or SP, as the badges always had it.' },
 ];
 
-/** How Home is laid out, as Base's HomeLayout: one so far, with more to come. */
+/** How Home is laid out, as Base's HomeLayout. */
 export const HOME_LAYOUTS: Choice[] = [
   { name: 'CLASSIC', title: 'Classic', description: 'The greeting, then your pinned songs, what you played last and each service’s rows of cards.' },
+  { name: 'COMPACT', title: 'Compact list', description: 'The same rows as short lists of songs, so more fits without scrolling.' },
+  { name: 'TILES', title: 'Big tiles', description: 'The same rows as large covers, a few to a row.' },
 ];
 
 /** What playing a song from Home or a search plays after it, as Base's HomePlay. */

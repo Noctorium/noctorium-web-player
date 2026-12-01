@@ -9,7 +9,7 @@ import {
   Music2 as LucideMusic2, Palette as LucidePalette, Pause as LucidePause, Pencil as LucidePencil, Pin as LucidePin, Play as LucidePlay,
   Plus as LucidePlus, QrCode as LucideQrCode, Radio as LucideRadio, RefreshCw as LucideRefreshCw, Repeat as LucideRepeat, Repeat1 as LucideRepeat1,
   Save as LucideSave, Search as LucideSearch, Settings as LucideSettings, Shuffle as LucideShuffle, SkipBack as LucideSkipBack, SkipForward as LucideSkipForward,
-  SlidersHorizontal as LucideSlidersHorizontal, Smartphone as LucideSmartphone, Square as LucideSquare, Trash2 as LucideTrash2, TriangleAlert as LucideTriangleAlert,
+  SlidersHorizontal as LucideSlidersHorizontal, Smartphone as LucideSmartphone, Square as LucideSquare, Star as LucideStar, ThumbsUp as LucideThumbsUp, Trash2 as LucideTrash2, TriangleAlert as LucideTriangleAlert,
   Upload as LucideUpload, User as LucideUser, UserPlus as LucideUserPlus,
   Volume1 as LucideVolume1, Volume2 as LucideVolume2, VolumeX as LucideVolumeX, X as LucideX,
   type LucideIcon, type LucideProps,
@@ -30,6 +30,8 @@ import names from './names.json';
  */
 
 export type IconName = keyof typeof names;
+/** A liked heart, star or thumb, which Material draws as a shape of its own. */
+type Solid = 'HeartFilled' | 'StarFilled' | 'ThumbsUpFilled';
 type MaterialSet = 'FILLED' | 'OUTLINED' | 'ROUNDED' | 'SHARP' | 'TWO_TONE';
 
 const loaders: Record<MaterialSet, () => Promise<{ default: Record<string, string> }>> = {
@@ -96,7 +98,7 @@ export interface IconProps {
  * Lucide's drawings, by the page's names for them: imported by name, so the bundle carries these and not the
  * whole of Lucide's thousand and more.
  */
-const LUCIDE: Record<Exclude<IconName, 'HeartFilled'>, LucideIcon> = {
+const LUCIDE: Record<Exclude<IconName, Solid>, LucideIcon> = {
   ArrowLeft: LucideArrowLeft, ArrowLeftRight: LucideArrowLeftRight, ArrowRight: LucideArrowRight, BookmarkCheck: LucideBookmarkCheck, BookmarkPlus: LucideBookmarkPlus, Check: LucideCheck,
   ChevronDown: LucideChevronDown, ChevronUp: LucideChevronUp, ChevronsUp: LucideChevronsUp, CircleStop: LucideCircleStop, Columns3: LucideColumns3, Disc3: LucideDisc3,
   Download: LucideDownload, ExternalLink: LucideExternalLink, FileAudio: LucideFileAudio, Gauge: LucideGauge, Globe: LucideGlobe, GripVertical: LucideGripVertical, Headphones: LucideHeadphones,
@@ -106,7 +108,7 @@ const LUCIDE: Record<Exclude<IconName, 'HeartFilled'>, LucideIcon> = {
   Music2: LucideMusic2, Palette: LucidePalette, Pause: LucidePause, Pencil: LucidePencil, Pin: LucidePin, Play: LucidePlay,
   Plus: LucidePlus, QrCode: LucideQrCode, Radio: LucideRadio, RefreshCw: LucideRefreshCw, Repeat: LucideRepeat, Repeat1: LucideRepeat1,
   Save: LucideSave, Search: LucideSearch, Settings: LucideSettings, Shuffle: LucideShuffle, SkipBack: LucideSkipBack, SkipForward: LucideSkipForward,
-  SlidersHorizontal: LucideSlidersHorizontal, Smartphone: LucideSmartphone, Square: LucideSquare, Trash2: LucideTrash2, TriangleAlert: LucideTriangleAlert,
+  SlidersHorizontal: LucideSlidersHorizontal, Smartphone: LucideSmartphone, Square: LucideSquare, Star: LucideStar, ThumbsUp: LucideThumbsUp, Trash2: LucideTrash2, TriangleAlert: LucideTriangleAlert,
   Upload: LucideUpload, User: LucideUser, UserPlus: LucideUserPlus,
   Volume1: LucideVolume1, Volume2: LucideVolume2, VolumeX: LucideVolumeX, X: LucideX,
 };
@@ -115,7 +117,8 @@ const LUCIDE: Record<Exclude<IconName, 'HeartFilled'>, LucideIcon> = {
 const LINE_STROKE = 1.25;
 
 function make(name: IconName) {
-  const Drawn = LUCIDE[name as Exclude<IconName, 'HeartFilled'>];
+  const Drawn = LUCIDE[name as Exclude<IconName, Solid>];
+  const solid = names[`${name}Filled` as IconName];
   function Icon({ size = 24, fill, className, style, strokeWidth, set: own }: IconProps) {
     const inForce = useIconSet();
     const set = own ?? inForce;
@@ -124,8 +127,8 @@ function make(name: IconName) {
     if (drawings) {
       // A filled heart is the liked one: Material draws it as its own shape, solid in every style but its own
       // outlined ones, where solid is the only way it reads as liked.
-      const liked = name === 'Heart' && fill && fill !== 'none';
-      const inner = liked ? (set === 'OUTLINED' || set === 'TWO_TONE' ? loaded.FILLED! : drawings).favorite : drawings[names[name]];
+      const liked = solid && fill && fill !== 'none';
+      const inner = liked ? (set === 'OUTLINED' || set === 'TWO_TONE' ? loaded.FILLED! : drawings)[solid] : drawings[names[name]];
       return (
         <svg
           className={className ? `icon material ${className}` : 'icon material'}
@@ -143,7 +146,7 @@ function make(name: IconName) {
     // Only what is asked for is passed on: Lucide's own fill is none and its stroke two, and an undefined
     // would take their place and leave the shape filled black.
     const given: LucideProps = {};
-    const filled = line && name !== 'Heart' ? undefined : fill;
+    const filled = line && !solid ? undefined : fill;
     if (filled) given.fill = filled;
     if (line) given.strokeWidth = LINE_STROKE;
     else if (strokeWidth != null) given.strokeWidth = strokeWidth;
@@ -211,6 +214,8 @@ export const SkipForward = make('SkipForward');
 export const SlidersHorizontal = make('SlidersHorizontal');
 export const Smartphone = make('Smartphone');
 export const Square = make('Square');
+export const Star = make('Star');
+export const ThumbsUp = make('ThumbsUp');
 export const Trash2 = make('Trash2');
 export const TriangleAlert = make('TriangleAlert');
 export const Upload = make('Upload');

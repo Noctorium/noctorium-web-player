@@ -20,7 +20,7 @@ describe('the icon sets', () => {
   });
 
   it("have every icon in Lucide, which Standard and Line draw", () => {
-    for (const name of Object.keys(names).filter((n) => n !== 'HeartFilled')) {
+    for (const name of Object.keys(names).filter((n) => !n.endsWith('Filled'))) {
       expect(Lucide[name as keyof typeof Lucide], name).toBeTruthy();
     }
   });
@@ -31,7 +31,7 @@ describe('the icon sets', () => {
       expect(m[1]).toBe(m[2]);
       return m[1];
     });
-    expect(exported.sort()).toEqual(Object.keys(names).filter((n) => n !== 'HeartFilled').sort());
+    expect(exported.sort()).toEqual(Object.keys(names).filter((n) => !n.endsWith('Filled')).sort());
   });
 
   it('draw the page with nothing straight from Lucide', () => {

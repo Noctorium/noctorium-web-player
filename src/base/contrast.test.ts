@@ -39,10 +39,10 @@ describe('writing on the accent', () => {
 describe("the hosted player's themes", () => {
   it('have the Glow ones after Solarized and before Windows, each with its light', () => {
     const names = themes.map((t) => t.name);
-    expect(names.slice(names.indexOf('SOLARIZED_LIGHT'), names.indexOf('SOLARIZED_LIGHT') + 6))
-      .toEqual(['SOLARIZED_LIGHT', 'AFTERGLOW', 'CINDER', 'VELVET', 'SMOKE', 'WINDOWS_98']);
-    expect(themes.filter((t) => t.glow).map((t) => t.name)).toEqual(['AFTERGLOW', 'CINDER', 'VELVET', 'SMOKE']);
-    expect(themes.filter((t) => t.family === 'Glow').map((t) => t.title)).toEqual(['Afterglow', 'Cinder', 'Velvet', 'Smoke']);
+    expect(names.slice(names.indexOf('SOLARIZED_LIGHT'), names.indexOf('SOLARIZED_LIGHT') + 9))
+      .toEqual(['SOLARIZED_LIGHT', 'AFTERGLOW', 'CINDER', 'VELVET', 'SMOKE', 'AURORA', 'EMBER', 'LAGOON', 'NEBULA']);
+    expect(themes.filter((t) => t.glow).map((t) => t.name)).toEqual(['AFTERGLOW', 'CINDER', 'VELVET', 'SMOKE', 'AURORA', 'EMBER', 'LAGOON', 'NEBULA']);
+    expect(themes.filter((t) => t.family === 'Glow').map((t) => t.title)).toEqual(['Afterglow', 'Cinder', 'Velvet', 'Smoke', 'Aurora', 'Ember', 'Lagoon', 'Nebula']);
     const afterglow = themes.find((t) => t.name === 'AFTERGLOW')!;
     expect([afterglow.background, afterglow.panel, afterglow.card, afterglow.text, afterglow.subtext, afterglow.accent])
       .toEqual(['#0B0A0A', '#121111', '#1A1A1A', '#F6F2F1', '#A8A2A0', '#FFF7F4']);

@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import {
-  Check, ChevronUp, CircleStop, Disc3, Gauge, Heart, ListMusic, Mic2, Monitor, MonitorSpeaker, Pause, Play, Plus, Repeat, Repeat1,
+  Check, ChevronUp, CircleStop, Disc3, Gauge, ListMusic, Mic2, Monitor, MonitorSpeaker, Pause, Play, Plus, Repeat, Repeat1,
   Shuffle, SkipBack, SkipForward, Smartphone, Square, User, Moon,
 } from '../icons';
 import { audio } from '../audio';
@@ -12,13 +12,15 @@ import { Cover, Spinner } from './Common';
 import { StartButton, TrayClock, taskbarMenu, useSkin } from './Skin';
 import { AddToPlaylist, TrackMenu } from './Tracks';
 import { VolumeButton, VolumeSlider } from './Volume';
-import { useLooks } from '../looks';
+import { LikeIcon } from './LikeIcon';
+import { useLooks, useMore } from '../looks';
+import { inOrder } from '../base/more';
 import { go } from '../router';
 import type { Playback, Track } from '../types';
 import { HOSTED } from '../mode';
 import {
   BARS_HEIGHT, BARS_PITCH, BARS_WIDTH, BEAD_HEAD_RADIUS, BEAD_PITCH, BEAD_RADIUS, RULER_MAJOR_TICK, RULER_POINTER, RULER_TICK, SLIDER_GROOVE,
-  SLIDER_HANDLE_RADIUS, barHeights, rulerTicks,
+  SLIDER_HANDLE_RADIUS, CASSETTE_HUB, CASSETTE_REEL, barHeights, reelRadius, rulerTicks,
 } from '../seekbar';
 
 /** The Slider's groove and handle, as Base measures them, for skins.css and styles.css to draw. */
@@ -45,10 +47,10 @@ export function usePosition(playback?: Playback): number {
  * The styles drawn rather than painted on the range input's own track. The input is still there, see-through and
  * over the drawing, so they seek by click, by drag and by keyboard exactly as the others do.
  */
-const drawn = new Set(['BARS', 'BEADS', 'NEON', 'RULER', 'LUNA']);
+const drawn = new Set(['BARS', 'BEADS', 'NEON', 'RULER', 'LUNA', 'GRADIENT', 'DOTTED', 'THICK', 'CASSETTE']);
 
 /**
- * The seek bar, in whichever of Noctorium's twelve styles is chosen: with the times at its two ends, or none, or --
+ * The seek bar, in whichever of Noctorium's styles is chosen: with the times at its two ends, or none, or --
  * as the Toolbar has it -- both after it, "0:58 / 2:31".
  */
 export function SeekBar({ playback, compact, times = compact ? 'none' : 'ends' }: { playback?: Playback; compact?: boolean; times?: 'ends' | 'after' | 'none' }) {
@@ -145,6 +147,8 @@ function Drawing({ style, fraction, durationMs, seed, children }: { style: strin
       {width > 0 && style === 'RULER' && <Ruler width={width} durationMs={durationMs} />}
       {style === 'NEON' && <div className="neon" aria-hidden><i className="neon-rest" /><i className="neon-line" /><i className="neon-spark" /></div>}
       {style === 'LUNA' && <Luna />}
+      {(style === 'GRADIENT' || style === 'DOTTED' || style === 'THICK') && <><i className="seek-rest" aria-hidden /><i className="seek-line" aria-hidden /><i className="seek-head" aria-hidden /></>}
+      {width > 0 && style === 'CASSETTE' && <Cassette width={width} fraction={fraction} />}
       {children}
     </div>
   );
@@ -218,6 +222,31 @@ function Ruler({ width, durationMs }: { width: number; durationMs: number }) {
   );
 }
 
+/** Two reels with the tape between them: the left winds down as the song plays and the right fills. */
+function Cassette({ width, fraction }: { width: number; fraction: number }) {
+  const most = CASSETTE_REEL;
+  const right = width - most;
+  const y = most * 2 - 2;
+  const head = most + (right - most) * fraction;
+  // The spokes turn with the song's place rather than with time, so a paused reel is a still one.
+  const spokes = (x: number) => [0, 1, 2].map((i) => {
+    const turn = fraction * 40 + (i * 2 * Math.PI) / 3;
+    return <line key={i} x1={x} y1={most} x2={x + Math.cos(turn) * CASSETTE_HUB * 0.85} y2={most + Math.sin(turn) * CASSETTE_HUB * 0.85} />;
+  });
+  return (
+    <svg width={width} height={most * 2} aria-hidden>
+      <path className="tape" d={`M${most} ${y}H${right}`} />
+      <path className="tape played" d={`M${most} ${y}H${head}`} />
+      <circle className="head" cx={head} cy={y} r={4} />
+      <circle className="reel" cx={most} cy={most} r={reelRadius(1 - fraction)} />
+      <circle className="reel full" cx={right} cy={most} r={reelRadius(fraction)} />
+      <circle className="hub" cx={most} cy={most} r={CASSETTE_HUB} />
+      <circle className="hub" cx={right} cy={most} r={CASSETTE_HUB} />
+      <g className="spokes">{spokes(most)}{spokes(right)}</g>
+    </svg>
+  );
+}
+
 /** Windows XP's progress bar: green blocks filling a white well, under its trackbar's pointed handle. */
 function Luna() {
   // The player bar and the now playing screen can both show one, and an id is for one element only.
@@ -274,7 +303,7 @@ export function LikeButton({ size = 18 }: { size?: number }) {
   const liked = isLiked(likes, track);
   return (
     <button className={cls('round-button like', liked && 'on')} aria-label={liked ? 'Unlike' : 'Like'} onClick={() => send('like', { track })}>
-      <Heart size={size} fill={liked ? 'currentColor' : 'none'} />
+      <LikeIcon size={size} liked={liked} />
     </button>
   );
 }
@@ -441,6 +470,13 @@ function CentredBar() {
   // In a Windows skin the bar's bottom row is a taskbar: a start button at its left, a clock in its tray if wanted,
   // and its own menu on a right-click.
   const skin = useSkin();
+  const { buttonOrder } = useMore();
+  const tools: [string, ReactNode][] = [
+    ['SLEEP_TIMER', <button key="sleep" className="round-button" aria-label="Sleep timer" onClick={(e) => openMenu(e, <SleepMenu />)}><Moon size={18} /></button>],
+    ['LYRICS', <button key="lyrics" className="round-button" aria-label="Lyrics" onClick={() => openNowPlaying('lyrics')}><Mic2 size={18} /></button>],
+    ['QUEUE', <button key="queue" className="round-button" aria-label="Queue" onClick={() => openNowPlaying('queue')}><ListMusic size={18} /></button>],
+    ['DEVICES', !HOSTED && <button key="devices" className="round-button" aria-label="Where it plays" onClick={(e) => openMenu(e, <OutputMenu />)}><MonitorSpeaker size={18} /></button>],
+  ];
   return (
     <footer className="player" onContextMenu={skin ? taskbarMenu : undefined}>
       <div className="mini-progress"><i style={{ width: `${fraction * 100}%` }} /></div>
@@ -452,10 +488,7 @@ function CentredBar() {
       </div>
       <div className="right">
         <Chips />
-        <button className="round-button" aria-label="Sleep timer" onClick={(e) => openMenu(e, <SleepMenu />)}><Moon size={18} /></button>
-        <button className="round-button" aria-label="Lyrics" onClick={() => openNowPlaying('lyrics')}><Mic2 size={18} /></button>
-        <button className="round-button" aria-label="Queue" onClick={() => openNowPlaying('queue')}><ListMusic size={18} /></button>
-        {!HOSTED && <button className="round-button" aria-label="Where it plays" onClick={(e) => openMenu(e, <OutputMenu />)}><MonitorSpeaker size={18} /></button>}
+        {inOrder(tools, ([name]) => name, buttonOrder).map(([, button]) => button)}
         <VolumeButton />
         <VolumeSlider />
         <NowPlayingButton />
@@ -501,7 +534,7 @@ function ToolbarBar() {
             {queue?.repeat === 'one' ? <Repeat1 size={18} /> : <Repeat size={18} />}
           </button>
           <button className={cls('tool', queue?.shuffle && 'on')} aria-label="Shuffle" title="Shuffle" onClick={() => send('shuffle')}><Shuffle size={18} /></button>
-          <VolumeButton className="tool" />
+          <VolumeButton className="tool" inline />
         </div>
       </div>
       <div className="right">
@@ -565,7 +598,7 @@ function Toolbar2Bar() {
           {/* Kept in its place, off, where the song cannot be liked from here, so the row does not shift. */}
           <button className={cls('tool', liked && 'on')} data-button="LIKE" aria-label={liked ? 'Unlike' : 'Like'} title={liked ? 'Unlike' : 'Like'}
             disabled={!likeable} onClick={() => track && send('like', { track })}>
-            <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
+            <LikeIcon size={18} liked={liked} />
           </button>
           <button className="tool goes-first" data-button="LYRICS" aria-label="Lyrics" title="Lyrics" onClick={() => openNowPlaying('lyrics')}><Mic2 size={18} /></button>
           <button className="tool goes-first" data-button="QUEUE" aria-label="Queue" title="Queue" onClick={() => openNowPlaying('queue')}><ListMusic size={18} /></button>
@@ -590,7 +623,7 @@ function Toolbar2Bar() {
               {changed ? <span className="speed-mark">{speedName(speed)}</span> : <Gauge size={18} />}
             </button>
           )}
-          <VolumeButton className="tool" />
+          <VolumeButton className="tool" inline />
         </div>
       </div>
       <div className="right">
