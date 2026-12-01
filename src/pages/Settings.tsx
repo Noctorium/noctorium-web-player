@@ -1007,7 +1007,7 @@ function DeezerSettings({ deezer, warning }: { deezer: Deezer; warning?: string 
 }
 
 /**
- * Tidal, signed in on its own page through a Tidal app of the listener's own until Noctorium has one: registered, free,
+ * Tidal, signed in on its own page through Noctorium's Tidal app or one of the listener's own: registered, free,
  * at developer.tidal.com, with the redirect address under it among its redirect URIs. Tidal sends its answer to that
  * address, on the computer running Noctorium, so the sign-in is approved in a browser on that computer.
  */
@@ -1043,7 +1043,7 @@ function TidalApp({ tidal }: { tidal: Tidal }) {
       <button className="button" onClick={closeDialog}>Cancel</button>
       <button className="button primary" disabled={!id.trim()} onClick={save}>Save</button>
     </>}>
-      <p>Noctorium has no Tidal app of its own yet. Register one, free, at <a href={tidal.developerPortal} target="_blank" rel="noopener noreferrer">developer.tidal.com</a>, with this among its redirect URIs:</p>
+      <p>Noctorium signs in through its own Tidal app unless you give yours. Register one, free, at <a href={tidal.developerPortal} target="_blank" rel="noopener noreferrer">developer.tidal.com</a>, with this among its redirect URIs:</p>
       <div className="copy-row"><CopyField value={tidal.redirectUri} label="Tidal redirect address" what="address" /></div>
       <p>Then give its client id here: that is enough to sign in. Its secret as well lets Tidal be searched before you do. Both are kept in the computer’s credential store.</p>
       <input className="field" autoFocus placeholder="Client id" value={id} onChange={(e) => setId(e.target.value)} spellCheck={false} autoComplete="off" style={{ marginBottom: 10 }} />
