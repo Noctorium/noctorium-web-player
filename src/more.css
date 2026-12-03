@@ -214,6 +214,13 @@
 /* As wide as it may grow, so a long line is not cut. */
 .lyrics.lh-LARGER p { max-width: 86%; }
 .lyrics.lh-LARGER.lyrics-centre p { max-width: none; padding: 0 7%; }
+/* The year in review: one big line a page, the card at the end as its picture. */
+.year-card { margin: 16px 0; padding: 28px; border-radius: 18px; background: linear-gradient(135deg, var(--accent-soft), transparent); min-height: 260px; }
+.year-card img { width: 100%; max-width: 480px; border-radius: 14px; display: block; }
+.year-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1.1; margin-bottom: 8px; overflow-wrap: anywhere; }
+
+/* Word by word: the words sung so far fill with the accent. */
+.lyrics .sung-part { color: var(--accent); transition: none; }
 .lyrics.lyrics-glow p.active { text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 75%, transparent), 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* ------------------------------------------------------------------ the listener's own picture */

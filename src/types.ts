@@ -37,7 +37,8 @@ export interface Playlist {
   tracks?: Track[];
 }
 
-export interface LocalPlaylist { id: string; title: string; tracks: Track[]; artworkUrl?: string }
+/** [smart]: a smart playlist's rules; its [tracks] are what they chose when it was last opened. */
+export interface LocalPlaylist { id: string; title: string; tracks: Track[]; artworkUrl?: string; smart?: import('./smart').SmartRules }
 
 export interface Sleep { kind: 'off' | 'countdown' | 'endOfTrack'; remainingMs?: number }
 
@@ -93,6 +94,8 @@ export interface Queue {
   /** Whether next would go anywhere. */
   hasNext?: boolean;
   autoplay?: AutoplayState;
+  /** The radio the queue is ("Chill radio"), from a song, an artist or a mood; its songs can be thumbed down. */
+  radio?: string;
   /** The whole queue's length, of the songs whose length is known, and the songs' before the one playing. */
   durationMs?: number;
   elapsedBeforeMs?: number;
@@ -167,7 +170,8 @@ export interface Likes {
   vkReady?: boolean;
 }
 
-export interface LyricLine { text: string; startMs?: number }
+/** [words]: when each word starts, from lyrics timed word by word. */
+export interface LyricLine { text: string; startMs?: number; words?: number[] }
 
 export interface LyricsSource {
   provider: string;
@@ -425,6 +429,9 @@ export interface Settings {
   skipNonMusic: boolean;
   /** What finds songs is Noctorium's own engine, not the original. Only where Noctorium itself is the server. */
   noctoriumEngine?: boolean;
+  /** The computer keeps each song once loaded; on by default. Only where Noctorium itself is the server. */
+  songCache?: boolean;
+  songCacheMb?: number;
   youtubeHistory: boolean;
   /** A music link pasted into the search box plays at once, with no Enter. Missing from a Noctorium before 0.31.1. */
   playLinksFromSearch?: boolean;
@@ -460,6 +467,12 @@ export interface Settings {
   hybridServices?: string[];
   /** Seconds a sleep timer fades out over; zero for none. */
   sleepFade?: number;
+  /** Seconds one song fades into the next; zero for none. Kept by both the hosted player and Noctorium. */
+  crossfade?: number;
+  /** How much of a radio is the listener's own songs, out of a hundred; 0, all new. */
+  radioMix?: number;
+  /** Voice down, out of a hundred, for singing along. */
+  voiceDown?: number;
   lastfm: Service;
   /** Libre.fm, signed in to as Last.fm is. The hosted player has neither, and says it is not connected. */
   librefm: Service;

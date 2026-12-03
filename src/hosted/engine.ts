@@ -20,7 +20,10 @@ import { everything, forget, load, save } from './store';
 import { accents, colours, coverColour, customTheme, themes, wantsArtwork } from './themes';
 import { changeMore, moreOf, readDayAndNight, type KeptMore } from './more';
 import { dueTheme, pickedTheme } from '../base/more';
+import { CROSSFADE_MAX_SECONDS, startNextNow } from '../base/crossfade';
 import { youtube } from './youtube';
+import { logPlay, smartTracks, type Plays, type SmartRules } from '../smart';
+import { MOODS, mixRadio } from '../radio';
 
 /*
  * Noctorium for the hosted player: what `noctorium web` does on a computer, done in the browser instead.
@@ -49,6 +52,12 @@ interface Prefs {
   taskbarClock: boolean;
   lyricsProvider?: string;
   autoplay: boolean;
+  /** Seconds one song fades into the next; 0 or missing for none. Not for YouTube's own player, which cannot overlap. */
+  crossfade?: number;
+  /** How much of a radio is the listener's own songs, out of a hundred; 0, all new, unless chosen. */
+  radioMix?: number;
+  /** Voice down, out of a hundred: see sound.setVoiceDown. */
+  voiceDown?: number;
   volume: number;
   muted: boolean;
   listenbrainzToken?: string;
@@ -128,6 +137,9 @@ export class HostedEngine {
   private saved: Playlist[] = load('saved', []);
   private pinned: Track[] = load('pinned', []);
   private recent: Track[] = load('recent', []);
+  /** Every song's listens, for smart playlists; and what each smart one chose when last opened. */
+  private played: Plays = load('played', {});
+  private smartNow: Record<string, Track[]> = {};
   private queue: Queue = load('queue', { tracks: [], currentIndex: -1, shuffle: false, repeat: 'off' } as Queue);
   private unshuffled?: Track[] = load<Track[] | undefined>('unshuffled', undefined);
   private playback: Playback;
@@ -191,6 +203,7 @@ export class HostedEngine {
   start() {
     // A reload keeps the boost, as a restart does in Noctorium; the browser starts it with the sound, at a tap.
     if (VolumeBoost.isOn(this.prefs.boostPercent)) audio.command({ command: 'boost', generation: this.generation, percent: this.prefs.boostPercent });
+    if (this.prefs.voiceDown) audio.command({ command: 'voiceDown', generation: this.generation, percent: this.prefs.voiceDown });
     sound.subscribe(() => this.emitPlayback());
     this.account = new HostedAccount(
       (account) => this.store.part('account', account),
@@ -287,7 +300,7 @@ export class HostedEngine {
       youtube: { status: 'disconnected' }, soundcloud: { status: 'disconnected' }, youtubeChannel: '', soundCloudUsername: '',
       spotifyConnected: false, spotifyConnecting: false, spotifyAccount: '', lastfm: { status: 'disconnected' }, librefm: { status: 'disconnected' },
       listenbrainz: this.listenbrainz, scrobbles: this.scrobbles, connectEnabled: false, desktopYouTube: false, desktopSoundCloud: false,
-      version, autoplay: p.autoplay, playLinksFromSearch: !!p.playLinksFromSearch,
+      version, autoplay: p.autoplay, crossfade: p.crossfade ?? 0, radioMix: p.radioMix ?? 0, voiceDown: p.voiceDown ?? 0, playLinksFromSearch: !!p.playLinksFromSearch,
       progressBarStyles: seekBarStyles.map(([name, title]) => ({ name, title })),
       visualiser: p.visualiser, visualiserStyles: VISUALISER_STYLES.map(({ name, title, description }) => ({ name, title, description })),
       queueColumns: p.queueColumns, allQueueColumns: QUEUE_COLUMNS.map(({ name, title, heading }) => ({ name, title, description: heading })),
@@ -325,7 +338,8 @@ export class HostedEngine {
 
   private emitQueue() {
     const { tracks, currentIndex } = this.queue;
-    this.queue = { ...this.queue, durationMs: queueDurationMs(tracks), elapsedBeforeMs: queueDurationMs(tracks.slice(0, Math.max(0, currentIndex))) };
+    const radio = this.queue.origin?.startsWith('RADIO:') ? this.queue.origin.slice('RADIO:'.length) : undefined;
+    this.queue = { ...this.queue, radio, durationMs: queueDurationMs(tracks), elapsedBeforeMs: queueDurationMs(tracks.slice(0, Math.max(0, currentIndex))) };
     this.store.part('queue', this.queue);
     save('queue', this.queue);
     save('unshuffled', this.unshuffled);
@@ -337,7 +351,7 @@ export class HostedEngine {
 
   private emitLibrary() {
     const library: Library = {
-      playlists: this.saved, local: [this.likedList(), ...this.playlists], loading: false, loaded: true, needsSoundCloudUsername: false,
+      playlists: this.saved, local: [this.likedList(), ...this.playlists.map((p) => (p.smart ? { ...p, tracks: this.smartNow[p.id] ?? [] } : p))], loading: false, loaded: true, needsSoundCloudUsername: false,
       open: this.open, openLoading: this.openLoading, openError: this.openError, enriching: false,
       artist: this.open ? this.artistShown.get(this.open.key) : undefined,
     };
@@ -434,8 +448,27 @@ export class HostedEngine {
         this.prefs = { ...this.prefs, playLinksFromSearch: !!c.on };
         save('prefs', this.prefs);
         return this.emitSettings();
-      case 'openLocal':
+      case 'openLocal': {
+        const smart = this.playlists.find((p) => p.id === c.id)?.smart;
+        if (smart) this.smartNow[String(c.id)] = this.chooseSmart(smart);
+        return this.emitLibrary();
+      }
       case 'refreshLibrary': return this.emitLibrary();
+      case 'createSmart': {
+        const title = String(c.title ?? '').trim();
+        if (!title) throw new Problem('A playlist needs a name');
+        const made: LocalPlaylist = { id: `p${Date.now().toString(36)}`, title, tracks: [], smart: c.rules as SmartRules };
+        this.playlists = [...this.playlists, made];
+        this.smartNow[made.id] = this.chooseSmart(made.smart!);
+        this.savePlaylists();
+        return go(`/local/${made.id}`);
+      }
+      case 'setSmartRules': {
+        const id = String(c.localId);
+        this.editLocal(id, (p) => ({ ...p, smart: c.rules as SmartRules }));
+        this.smartNow[id] = this.chooseSmart(c.rules as SmartRules);
+        return this.emitLibrary();
+      }
       case 'search': return this.runSearch(String(c.query ?? ''));
       case 'searchKind':
         this.search = { ...this.search, kind: c.kind === 'PLAYLISTS' ? 'PLAYLISTS' : 'MUSIC' };
@@ -455,6 +488,14 @@ export class HostedEngine {
       case 'playNext': if (track) this.insert([track], true); return;
       case 'addToQueue': if (track) this.insert([track], false); return;
       case 'radio': if (track) return this.startRadio(track); return;
+      case 'artistRadio': return this.radioFrom(`${String(c.name)} radio`, undefined, () => this.radioFromSearch(String(c.name), false));
+      case 'moodRadio': {
+        const mood = MOODS.find((m) => m.id === c.mood);
+        if (!mood) throw new Problem('No such mood');
+        return this.radioFrom(`${mood.label} radio`, undefined, () => this.radioFromSearch(mood.search, true));
+      }
+      case 'notForRadio': if (track) return this.notForRadio(track); return;
+      case 'voiceDown': this.prefs.voiceDown = Math.max(0, Math.min(100, Math.round(Number(c.percent) || 0))); this.savePrefs(); audio.command({ command: 'voiceDown', generation: this.generation, percent: this.prefs.voiceDown }); return this.emitSettings(); this.prefs.radioMix = Math.max(0, Math.min(100, Number(c.percent) || 0)); this.savePrefs(); return this.emitSettings();
       case 'addToPlaylist': return this.addToPlaylist(c, track);
       case 'createPlaylist': {
         const title = String(c.title ?? '').trim();
@@ -467,6 +508,7 @@ export class HostedEngine {
       case 'removeFromPlaylist': {
         if (!c.localId) throw new Problem('That playlist can only be changed where it lives');
         if (c.localId === LIKED && track) return this.toggleLike(track);
+        this.ruled(c.localId);
         this.editLocal(String(c.localId), (p) => ({ ...p, tracks: p.tracks.filter((t) => t.key !== track?.key) }));
         return;
       }
@@ -478,6 +520,7 @@ export class HostedEngine {
           save('likes', this.likes);
           return this.emitLibrary();
         }
+        this.ruled(c.localId);
         this.editLocal(String(c.localId), (p) => ({ ...p, tracks: move(p.tracks, from, to) }));
         return;
       }
@@ -548,6 +591,7 @@ export class HostedEngine {
       case 'animations': this.prefs.animations = !!c.on; this.savePrefs(); return this.emitSettings();
       case 'taskbarClock': this.prefs.taskbarClock = !!c.on; this.savePrefs(); return this.emitSettings();
       case 'autoplay': this.prefs.autoplay = !!c.on; this.savePrefs(); return this.emitSettings();
+      case 'crossfade': this.prefs.crossfade = Math.max(0, Math.min(CROSSFADE_MAX_SECONDS, Number(c.seconds) || 0)); this.savePrefs(); return this.emitSettings();
       case 'listenbrainz': return this.connectListenBrainz(String(c.token ?? ''));
       case 'noctoriumBrowserSignIn': return this.account.signIn();
       case 'noctoriumBrowserSignInCancel': return this.account.cancel();
@@ -609,6 +653,7 @@ export class HostedEngine {
       case 'playNext': if (track) room.add(track, { next: true }); return true;
       case 'addToQueue': if (track) room.add(track, {}); return true;
       case 'shuffle': case 'repeat': case 'clearQueue': case 'clearAllButCurrent': case 'stopAfterCurrent': case 'playPlaylist': case 'playLocal': case 'radio':
+      case 'artistRadio': case 'moodRadio': case 'notForRadio':
         throw new Problem('That is for your own queue. Leave the room to use it.');
       default: return false;
     }
@@ -744,7 +789,7 @@ export class HostedEngine {
     // SoundCloud says what it sends; hls.js may say more once it has read the stream.
     this.format = { codec: stream.mime };
     this.emitPlayback();
-    audio.command({ command: 'load', generation, url: stream.url, hls: stream.hls, volume, muted, loop: this.looping(), boostPercent });
+    audio.command({ command: 'load', generation, url: stream.url, hls: stream.hls, volume, muted, loop: this.looping(), boostPercent, voiceDownPercent: this.prefs.voiceDown ?? 0, crossfadeMs: (this.prefs.crossfade ?? 0) * 1000 });
   }
 
   /**
@@ -862,6 +907,23 @@ export class HostedEngine {
     }
     this.sink().command({ command: 'seek', generation: this.generation, positionMs });
     this.setPlayback({ positionMs });
+  }
+
+  /**
+   * Whether the next song should start now, the crossfade's length before this one ends, so the two overlap: as
+   * Base's Crossfade.startNextNow. Only for the page's own audio, only with a song after this one, never on repeat-one,
+   * in a room, or with stop-after-this-song or a sleep timer waiting for the end.
+   */
+  private crossfadedFrom = -1;
+
+  private crossfadeNow(positionMs: number, durationMs: number | undefined): boolean {
+    const fadeMs = (this.prefs.crossfade ?? 0) * 1000;
+    const hasNext = this.queue.currentIndex + 1 < this.queue.tracks.length || (this.queue.repeat === 'all' && this.queue.tracks.length > 1);
+    return startNextNow({
+      fadeMs, positionMs, durationMs: durationMs ?? 0, playing: this.playback.status === 'playing', hasNext,
+      repeatOne: this.queue.repeat === 'one', inAlbum: /^ALBUM/i.test(this.queue.origin ?? ''),
+    })
+      && this.sink() === audio && !this.together.inRoom && !this.stopAfter && !this.sleepAtEnd;
   }
 
   private async next() {
@@ -996,12 +1058,45 @@ export class HostedEngine {
     this.setPlayback({ status: 'idle', track: undefined, positionMs: 0, durationMs: 0, error: undefined });
   }
 
-  private async startRadio(track: Track) {
-    this.store.notice(`Starting a radio from ${track.title}…`);
-    const { tracks } = await ask<{ tracks: Track[] }>('radio', { key: `${track.provider}:${track.id}` });
-    const list = [track, ...tracks.filter((t) => t.key !== track.key)];
+  /** Songs thumbed down in the radio playing: kept out of it until another starts. */
+  private radioOut = new Set<string>();
+
+  private startRadio(track: Track) {
+    return this.radioFrom(`${track.title} radio`, track, async () => (await ask<{ tracks: Track[] }>('radio', { key: `${track.provider}:${track.id}` })).tracks);
+  }
+
+  /** YouTube Music's radio from the first song found for [query]; from one of the first five when [pick] is. */
+  private async radioFromSearch(query: string, pick: boolean) {
+    const found = (await ask<{ tracks: Track[] }>('search', { q: query, mode: 'YOUTUBE_MUSIC' })).tracks.slice(0, pick ? 5 : 1);
+    const seed = found[Math.floor(Math.random() * found.length)];
+    if (!seed) return [];
+    return [seed, ...(await ask<{ tracks: Track[] }>('radio', { key: `${seed.provider}:${seed.id}` })).tracks];
+  }
+
+  /** The listener's own songs, for a radio's familiar share: liked first, then the most played, then the playlists'. */
+  private familiar(): Track[] {
+    const heard = Object.values(this.played).sort((a, b) => b.at.length - a.at.length).map((s) => s.track);
+    return [...this.likes, ...heard, ...this.playlists.filter((p) => !p.smart).flatMap((p) => p.tracks)];
+  }
+
+  private async radioFrom(name: string, seed: Track | undefined, find: () => Promise<Track[]>) {
+    this.radioOut.clear();
+    this.store.notice(`Starting ${name}…`);
+    const found = await find().catch(() => [] as Track[]);
+    const list = [...(seed ? [seed] : []), ...mixRadio(found.filter((t) => t.key !== seed?.key), this.familiar(), this.prefs.radioMix ?? 0)];
+    if (!list.length) throw new Problem(`Nothing came back for ${name}`);
     this.queue = { ...this.queue, shuffle: false };
-    return this.playFrom(list, track, `RADIO:${track.key}`);
+    return this.playFrom(list, list[0], `RADIO:${name}`);
+  }
+
+  /** Thumbs down in a radio: skipped if playing, taken out of what is to come, and kept out. */
+  private notForRadio(track: Track) {
+    this.radioOut.add(track.key);
+    const { tracks, currentIndex } = this.queue;
+    const playing = tracks[currentIndex]?.key === track.key;
+    this.queue = { ...this.queue, tracks: tracks.filter((t, i) => i <= currentIndex || t.key !== track.key) };
+    this.emitQueue();
+    if (playing) return this.next();
   }
 
   // ------------------------------------------------------------ what the audio does
@@ -1030,6 +1125,12 @@ export class HostedEngine {
         this.heard(positionMs, this.playback.status === 'playing');
         this.setPlayback({ positionMs, durationMs });
         if (Date.now() - this.savePosition > 5000) this.persistPosition();
+        // Once for each song: the next takes a moment to find, and the song before goes on saying its time meanwhile.
+        if (this.crossfadedFrom !== this.generation && this.crossfadeNow(positionMs, durationMs)) {
+          this.crossfadedFrom = this.generation;
+          this.submitListen(false);
+          this.next();
+        }
         break;
       case 'looped':
         this.submitListen(true);
@@ -1091,6 +1192,8 @@ export class HostedEngine {
   private remember(track: Track) {
     this.recent = [track, ...this.recent.filter((t) => t.key !== track.key)].slice(0, 24);
     save('recent', this.recent);
+    this.played = logPlay(this.played, track);
+    save('played', this.played);
     this.emitHome();
   }
 
@@ -1105,7 +1208,18 @@ export class HostedEngine {
   }
 
   private local(id: string) {
-    return id === LIKED ? this.likedList() : this.playlists.find((p) => p.id === id);
+    if (id === LIKED) return this.likedList();
+    const found = this.playlists.find((p) => p.id === id);
+    return found?.smart ? { ...found, tracks: (this.smartNow[id] ??= this.chooseSmart(found.smart)) } : found;
+  }
+
+  private chooseSmart(rules: SmartRules) {
+    return smartTracks(rules, this.played, this.playlists, (t) => this.likes.some((l) => l.key === t.key));
+  }
+
+  /** A smart playlist's songs and order are its rules'. */
+  private ruled(id: unknown) {
+    if (this.playlists.some((p) => p.id === id && p.smart)) throw new Problem('A smart playlist picks its own songs; change its rules instead');
   }
 
   private editLocal(id: string, change: (p: LocalPlaylist) => LocalPlaylist) {
@@ -1127,6 +1241,7 @@ export class HostedEngine {
       if (!this.likes.some((t) => t.key === track.key)) this.toggleLike(track);
       return;
     }
+    this.ruled(c.localId);
     const list = this.playlists.find((p) => p.id === c.localId);
     if (list?.tracks.some((t) => t.key === track.key)) throw new Problem(`It is already in ${list.title}`);
     this.editLocal(String(c.localId), (p) => ({ ...p, tracks: [...p.tracks, track] }));

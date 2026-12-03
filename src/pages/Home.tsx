@@ -1,4 +1,5 @@
-import { Disc3, RefreshCw } from '../icons';
+import { Disc3, Radio, RefreshCw } from '../icons';
+import { MOODS } from '../radio';
 import { send, usePart } from '../live';
 import { cls } from '../util';
 import { Empty } from '../components/Common';
@@ -6,6 +7,7 @@ import { PlaylistCard, Shelf, TrackCard } from '../components/Cards';
 import { go } from '../router';
 import { HOSTED } from '../mode';
 import { HostedWelcome } from '../hosted/Welcome';
+import { yearSeason } from './Year';
 
 /**
  * Which service's rows Home shows, by core's names for them. Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal are
@@ -29,6 +31,7 @@ function greeting() {
 export function Home() {
   const home = usePart('home');
   const settings = usePart('settings');
+  const queue = usePart('queue');
   const signedIn = settings?.youtube.status === 'connected' || settings?.soundcloud.status === 'connected' ||
     settings?.spotifyConnected || !!settings?.vk?.connected || !!settings?.bandcamp?.username ||
     !!settings?.appleMusic?.connected || !!settings?.deezer?.found || !!settings?.tidal?.connected;
@@ -40,6 +43,16 @@ export function Home() {
           <button key={id} className={cls('chip', home?.filter === id && 'on')} onClick={() => send('filter', { filter: id })}>{label}</button>
         ))}
         <button className="chip" aria-label="Refresh" onClick={() => send('refreshHome')}><RefreshCw size={14} /></button>
+      </div>
+      {/* A radio for each mood, and the radio playing named after them. */}
+      <div className="chips moods">
+        {MOODS.map((mood) => (
+          <button key={mood.id} className={cls('chip', queue?.radio === `${mood.label} radio` && 'on')} onClick={() => send('moodRadio', { mood: mood.id })}>
+            <Radio size={14} /> {mood.label}
+          </button>
+        ))}
+        {queue?.radio && <span className="moods-now">Playing {queue.radio}</span>}
+        {yearSeason() && <button className="chip on" onClick={() => go('/year')}>Your year</button>}
       </div>
       {HOSTED && <HostedWelcome />}
       {!HOSTED && !signedIn && settings && (

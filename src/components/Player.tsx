@@ -1,11 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import {
-  Check, ChevronUp, CircleStop, Disc3, Gauge, ListMusic, Mic2, Monitor, MonitorSpeaker, Pause, Play, Plus, Repeat, Repeat1,
+  Check, ChevronUp, CircleStop, Disc3, Gauge, ListMusic, Maximize2, Mic2, Monitor, MonitorSpeaker, Pause, Play, Plus, Repeat, Repeat1,
   Shuffle, SkipBack, SkipForward, Smartphone, Square, User, Moon,
 } from '../icons';
 import { audio } from '../audio';
 import { live, send, usePart } from '../live';
-import { openMenu, openNowPlaying, useUi, closeNowPlaying } from '../ui';
+import { IN_SHELL, openMenu, openNowPlaying, setMini, useUi, closeNowPlaying } from '../ui';
 import { openArtistOf, opensArtist } from '../artists';
 import { SPEEDS, canLike, cls, formatTime, isLiked, speedName } from '../util';
 import { Cover, Spinner } from './Common';
@@ -359,6 +359,45 @@ function SpeedMenu() {
   );
 }
 
+/** The mini player's mark: a small window in the corner of a big one. */
+function MiniIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+      <rect x="2.5" y="4.5" width="19" height="15" rx="2" />
+      <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Opens the mini player; only inside an app's window, which is what makes itself small for it. */
+export function MiniButton() {
+  if (!IN_SHELL) return null;
+  return <button className="round-button hide-small" aria-label="Mini player" title="Mini player" onClick={() => setMini(true)}><MiniIcon /></button>;
+}
+
+/** The whole page while the mini player is on: the song, a way back, the seek bar, the controls and the volume. */
+export function MiniPlayer() {
+  const playback = usePart('playback');
+  const track = playback?.track;
+  return (
+    <div className="mini-player">
+      <div className="mini-top">
+        {track ? <Cover url={track.artworkUrl} className="" /> : <div className="cover" />}
+        <div className="words">
+          <div className="title ellipsis">{track?.title ?? 'Nothing playing'}</div>
+          <div className="artist ellipsis">{track?.artistLine}</div>
+        </div>
+        <button className="round-button" aria-label="Back to the full window" title="Back to the full window" onClick={() => setMini(false)}><Maximize2 size={18} /></button>
+      </div>
+      <SeekBar playback={playback} times="after" />
+      <div className="mini-row">
+        <Controls />
+        <VolumeButton />
+      </div>
+    </div>
+  );
+}
+
 /** The bar along the foot of the page, in the look chosen: this page's own Centred bar, the Toolbar, or Toolbar 2. */
 export function PlayerBar() {
   const { playerBar } = useLooks();
@@ -489,6 +528,7 @@ function CentredBar() {
       <div className="right">
         <Chips />
         {inOrder(tools, ([name]) => name, buttonOrder).map(([, button]) => button)}
+        <MiniButton />
         <VolumeButton />
         <VolumeSlider />
         <NowPlayingButton />

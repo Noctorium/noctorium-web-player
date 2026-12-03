@@ -282,6 +282,9 @@ h2.shelf-title { font-size: 21px; letter-spacing: -0.01em; margin: 34px 0 4px; f
 /* ------------------------------------------------------------------ chips */
 
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+.chips.moods { align-items: center; }
+.chips.moods .chip { display: inline-flex; align-items: center; gap: 5px; }
+.moods-now { color: var(--subtext); font-size: 12px; }
 
 .chip {
   height: 34px;
@@ -551,6 +554,23 @@ h2.shelf-title { font-size: 21px; letter-spacing: -0.01em; margin: 34px 0 4px; f
 .seek .time { width: 46px; text-align: center; flex: none; }
 
 .player .right { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+/* The mini player: the whole page of a small window that stays on top. */
+.mini-player { height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 12px; background: var(--panel); overflow: hidden; }
+.mini-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mini-top .cover { width: 56px; height: 56px; flex: none; border-radius: 8px; background: var(--raised, var(--line)); }
+.mini-top .words { flex: 1; min-width: 0; }
+.mini-top .title { font-weight: 650; }
+.mini-top .artist { color: var(--subtext); font-size: 13px; }
+.mini-player .seek { max-width: none; }
+.mini-row { display: flex; align-items: center; justify-content: space-between; }
+.mini-row .controls .hide-small { display: none; }
+
+/* The smart playlist dialog: its rules one to a row, each with its one value. */
+.smart-dialog { display: grid; gap: 10px; max-height: 62vh; overflow-y: auto; min-width: min(460px, 80vw); }
+.smart-dialog p { color: var(--subtext); font-size: 12px; margin: 0; }
+.smart-rule { display: grid; grid-template-columns: 1fr 150px auto; align-items: center; gap: 8px; }
+label.smart-rule { grid-template-columns: auto 1fr; }
 .volume { width: 110px; }
 
 .output-chip {

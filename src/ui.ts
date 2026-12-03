@@ -10,9 +10,11 @@ interface Ui {
   panel: 'queue' | 'lyrics';
   dialog: ReactNode | null;
   menu: { x: number; y: number; content: ReactNode } | null;
+  /** The mini player, in place of the whole page: only inside an app's window, which makes itself small for it. */
+  mini: boolean;
 }
 
-let ui: Ui = { nowPlaying: false, panel: 'queue', dialog: null, menu: null };
+let ui: Ui = { nowPlaying: false, panel: 'queue', dialog: null, menu: null, mini: false };
 const listeners = new Set<() => void>();
 
 function set(change: Partial<Ui>) {
@@ -40,3 +42,14 @@ export function openMenu(event: { clientX: number; clientY: number; currentTarge
 }
 
 export const closeMenu = () => set({ menu: null });
+
+/**
+ * Whether the page is in an app's window (Electron, Tauri, WinUI), which sets this before the page's scripts run. Only
+ * there is there a window to make small, so only there is the mini player offered.
+ */
+export const IN_SHELL = typeof window !== 'undefined' && !!(window as { __noctoriumShell?: boolean }).__noctoriumShell;
+
+/** What the title starts with while the mini player is on: the app's window watches the title and makes itself small. */
+export const MINI_TITLE_MARK = 'Mini · ';
+
+export const setMini = (mini: boolean) => set({ mini, menu: null, dialog: null, nowPlaying: false });

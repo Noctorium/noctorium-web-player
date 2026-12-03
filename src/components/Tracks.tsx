@@ -42,7 +42,7 @@ export function TrackList({ tracks, context, numbered = true, startIndex = 0, co
   const likes = usePart('likes');
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
-  const reorderable = context.kind === 'queue' || context.kind === 'local' ||
+  const reorderable = context.kind === 'queue' || (context.kind === 'local' && !context.playlist.smart) ||
     (context.kind === 'playlist' && context.playlist.editable && context.playlist.provider !== 'SOUNDCLOUD');
 
   function drop(to: number) {
@@ -168,7 +168,10 @@ export function TrackMenu({ track, context, index }: { track: Track; context?: C
       {canLike(likes, track) && (
         <button onClick={() => send('like', { track })}><LikeIcon size={17} liked={liked} /> {liked ? 'Remove from your likes' : HOSTED ? 'Like' : `Like on ${providerName[track.provider]}`}</button>
       )}
-      {HOSTED && <button onClick={() => send('radio', { track })}><Radio size={17} /> Start a radio from it</button>}
+      <button onClick={() => send('radio', { track })}><Radio size={17} /> Start a radio from it</button>
+      {live.state.queue?.radio && live.state.queue.tracks.some((t) => t.key === track.key) && (
+        <button onClick={() => send('notForRadio', { track })}><X size={17} /> Not for this radio</button>
+      )}
       {/* A Bandcamp song is for listening here; the file is the artist's to sell, from its page below. */}
       {live.state.downloads && canKeep(track) && <button onClick={() => send('download', { track }).then((e) => !e && live.notice(`Downloading ${track.title}…`))}><Download size={17} /> Download to keep</button>}
       {live.state.downloads?.canSaveAsMp3 && canKeep(track) && (
@@ -183,7 +186,7 @@ export function TrackMenu({ track, context, index }: { track: Track; context?: C
       {offered && (
         <><hr /><button onClick={() => send('removeSuggestion', offered)}><X size={17} /> Drop it</button></>
       )}
-      {context?.kind === 'local' && (
+      {context?.kind === 'local' && !context.playlist.smart && (
         <><hr /><button onClick={() => send('removeFromPlaylist', { localId: context.playlist.id, track })}><Trash2 size={17} /> Take out of this playlist</button></>
       )}
       {context?.kind === 'playlist' && context.playlist.editable && (
@@ -213,7 +216,7 @@ export function AddToPlaylist({ track }: { track: Track }) {
           <Badge provider={p.provider} /> <span className="ellipsis">{p.title}</span>
         </button>
       ))}
-      {(library?.local ?? []).map((p) => (
+      {(library?.local ?? []).filter((p) => !p.smart).map((p) => (
         <button key={p.id} onClick={() => send('addToPlaylist', { localId: p.id, track }).then((e) => !e && live.notice(`Added to ${p.title}`, 'good'))}>
           {!HOSTED && <Badge provider="LOCAL" />} <span className="ellipsis">{p.title}</span>
         </button>

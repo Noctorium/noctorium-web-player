@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { BookmarkCheck, BookmarkPlus, Download, ExternalLink, Globe, Heart, Library as LibraryIcon, Lock, Pencil, Play, Plus, RefreshCw, Shuffle, Trash2 } from '../icons';
+import { BookmarkCheck, BookmarkPlus, Download, ExternalLink, Globe, Heart, Library as LibraryIcon, Lock, Pencil, Play, Plus, Radio, RefreshCw, Shuffle, SlidersHorizontal, Trash2 } from '../icons';
+import { SmartDialog } from '../components/SmartDialog';
 import { send, usePart } from '../live';
 import { go, useRoute } from '../router';
 import { bigArtwork, canKeep, isLikedCollection, keepsFiles, playlistKind, plural, providerName, totalTime } from '../util';
@@ -33,6 +34,9 @@ export function Library() {
         <button className="button small primary" onClick={() => openDialog(HOSTED
           ? <Prompt title="New playlist" hint="Kept in this browser." action="Make it" submit={(title) => send('createPlaylist', { title, provider: 'LOCAL' })} />
           : <NewPlaylist />)}><Plus size={15} /> New playlist</button>
+        <button className="button small" onClick={() => openDialog(<SmartDialog title="New smart playlist" making submit={(title, rules) => send('createSmart', { title, rules })} />)}>
+          <SlidersHorizontal size={15} /> Smart playlist
+        </button>
       </div>
       {library?.needsSoundCloudUsername && (
         <div className="banner">SoundCloud finds your playlists by your profile name.
@@ -159,6 +163,7 @@ export function PlaylistPage() {
       <div className="toolbar">
         <button className="play-fab" aria-label="Play" onClick={() => send('playPlaylist', { key: playlist.key })}><Play size={24} fill="currentColor" /></button>
         <button className="button" onClick={() => send('playPlaylist', { key: playlist.key, shuffle: true })}><Shuffle size={16} /> Shuffle</button>
+        {artist && <button className="button" onClick={() => send('artistRadio', { name: about?.name ?? playlist.title })}><Radio size={16} /> Radio</button>}
         {/* Bandcamp's and VK's songs are for listening here, and their pages are where they live; see keepsFiles. */}
         {!HOSTED && keepsFiles(playlist.provider) && (
           <button className="button" disabled={!tracks.some(canKeep)} onClick={() => send('download', { tracks: tracks.filter(canKeep) })}><Download size={16} /> Download</button>
@@ -210,13 +215,16 @@ export function LocalPage() {
   const library = usePart('library');
   const id = route.arg ?? '';
   const playlist = library?.local.find((p) => p.id === id);
+  const smart = playlist?.smart;
+  // A smart one chooses its songs afresh each time it is opened, even from a link.
+  useEffect(() => { if (id) send('openLocal', { id }); }, [id]);
   if (!playlist) return <Empty icon={<LibraryIcon size={44} />} title="No such playlist" />;
   return (
     <>
       <div className="hero">
         <Cover url={bigArtwork(playlist.artworkUrl)} />
         <div style={{ minWidth: 0 }}>
-          <div className="kind">{HOSTED ? (id === 'liked' ? 'Your likes' : 'Playlist') : 'On the computer'}</div>
+          <div className="kind">{smart ? 'Smart playlist' : HOSTED ? (id === 'liked' ? 'Your likes' : 'Playlist') : 'On the computer'}</div>
           <h1>{playlist.title}</h1>
           <div className="meta"><span>{plural(playlist.tracks.length, 'track')}</span>{playlist.tracks.length > 0 && <span>· {totalTime(playlist.tracks)}</span>}</div>
         </div>
@@ -226,12 +234,17 @@ export function LocalPage() {
         <button className="button" onClick={() => send('playLocal', { id, shuffle: true })}><Shuffle size={16} /> Shuffle</button>
         {id !== 'liked' && (
           <>
+            {smart && (
+              <button className="button" onClick={() => openDialog(<SmartDialog title="Edit rules" initial={smart} making={false} submit={(_, rules) => send('setSmartRules', { localId: id, rules })} />)}>
+                <SlidersHorizontal size={16} /> Edit rules
+              </button>
+            )}
             <button className="button" onClick={() => openDialog(<Prompt title="Rename" initial={playlist.title} submit={(title) => send('renamePlaylist', { localId: id, title })} />)}><Pencil size={16} /> Rename</button>
             <button className="button danger" onClick={() => openDialog(<Confirm title={`Delete “${playlist.title}”?`} action="Delete" danger yes={() => { send('deletePlaylist', { localId: id }); go('/library'); }} />)}><Trash2 size={16} /> Delete</button>
           </>
         )}
       </div>
-      {playlist.tracks.length ? <TrackList tracks={playlist.tracks} context={{ kind: 'local', playlist }} /> : <Empty icon={<Plus size={40} />} title="Nothing in it yet">{id === 'liked' ? 'The heart on any track puts it here.' : 'Add tracks from any list with the ⋯ menu.'}</Empty>}
+      {playlist.tracks.length ? <TrackList tracks={playlist.tracks} context={{ kind: 'local', playlist }} /> : <Empty icon={<Plus size={40} />} title={smart ? 'No songs match yet' : 'Nothing in it yet'}>{smart ? 'Its songs come from what you play and your playlists. Play more, or change its rules.' : id === 'liked' ? 'The heart on any track puts it here.' : 'Add tracks from any list with the ⋯ menu.'}</Empty>}
     </>
   );
 }

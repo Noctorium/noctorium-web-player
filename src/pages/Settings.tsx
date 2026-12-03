@@ -22,6 +22,8 @@ import { setLook, useLooks } from '../looks';
 import { ICON_SET_NAMES } from '../icons';
 import { HOME_LAYOUTS, HOME_PLAYS, ICON_SETS, NOW_PLAYING_LAYOUTS, PLAYER_BARS, QUEUE_COLUMNS, SERVICE_BADGE_STYLES, VISUALISER_STYLES, normalisedColumns } from '../base/looks';
 import { ALL as BANGS, bangFor, type SearchMode } from '../base/searchBangs';
+import { CROSSFADE_CHOICES } from '../base/crossfade';
+import { RADIO_MIXES } from '../radio';
 import { search as searchSettings, words, type SettingMatch } from '../base/settingsSearch';
 import { SECTIONS, entriesFor, pagesFor, type Entry, type Page, type Section } from './settingsEntries';
 import { connectSays } from './Other';
@@ -314,6 +316,7 @@ function PageSettings({ page, settings }: { page: string; settings: Settings }) 
     case 'listening-playback': return <PlaybackSettings settings={settings} />;
     case 'listening-sound': return <SoundSettings settings={settings} />;
     case 'listening-search': return <SearchSettings settings={settings} />;
+    case 'listening-engine': return <EngineSettings settings={settings} />;
     case 'services': return HOSTED ? <HostedServices /> : <ServicesSettings settings={settings} />;
     case 'device': return HOSTED ? <HostedLibrary /> : <DeviceSettings settings={settings} />;
     case 'about': return HOSTED ? <HostedAbout settings={settings} /> : <AboutSettings settings={settings} />;
@@ -627,6 +630,15 @@ function PlaybackSettings({ settings }: { settings: Settings }) {
           <Switch on={settings.keepQueue} change={(on) => send('keepQueue', { on })} label="Keep the queue" />
         </Row>
       )}
+      <Row setting="crossfade" title="Crossfade" detail={HOSTED ? 'Each song fades into the next instead of stopping first. Not for songs YouTube’s own player plays.' : 'Each song fades into the next instead of stopping first. Never inside an album, whose gaps are the record’s.'}>
+        <Chips choices={CROSSFADE_CHOICES.map((s) => [String(s), s ? `${s} s` : 'Off'])} chosen={String(settings.crossfade ?? 0)} choose={(s) => send('crossfade', { seconds: Number(s) })} />
+      </Row>
+      <Row setting="radio-mix" title="Radio: your songs or new ones" detail="How much of a radio started from a song, an artist or a mood is songs you already play and like.">
+        <Chips choices={RADIO_MIXES.map(([p, label]) => [String(p), label])} chosen={String(settings.radioMix ?? 0)} choose={(p) => send('radioMix', { percent: Number(p) })} />
+      </Row>
+      <Row setting="voice-down" title="Voice down" detail={`For singing along: takes out what is the same in both ears, which is the voice on most songs, not all.${HOSTED ? ' Not on songs played through YouTube.' : ''}`}>
+        <Chips choices={[0, 25, 50, 75, 100].map((p) => [String(p), p ? `${p}%` : 'Off'])} chosen={String(settings.voiceDown ?? 0)} choose={(p) => send('voiceDown', { percent: Number(p) })} />
+      </Row>
       {!HOSTED && (
         <Row setting="sleep-fade" title="The sleep timer fades out" detail="Over its last seconds, rather than stopping at once.">
           <Chips choices={fades.map(([s, label]) => [String(s), label])} chosen={String(settings.sleepFade ?? 0)} choose={(s) => send('sleepFade', { seconds: Number(s) })} />
@@ -652,11 +664,35 @@ function SoundSettings({ settings }: { settings: Settings }) {
           <Switch on={settings.skipNonMusic} change={(on) => send('skipNonMusic', { on })} label="Skip non-music" />
         </Row>
       )}
-      {!HOSTED && (
-        <Row setting="noctorium-engine" title="Noctorium engine" detail="Finds YouTube songs, and their audio when the computer plays it, faster. New, so off to begin with: the original engine is used while it is off, and for anything this one cannot find.">
-          <Switch on={!!settings.noctoriumEngine} change={(on) => send('noctoriumEngine', { on })} label="Noctorium engine" />
-        </Row>
-      )}
+    </>
+  );
+}
+
+const CACHE_SIZES_MB = [256, 512, 1024, 2048, 4096];
+const megabytes = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
+
+/** Which engine finds songs, and the songs the computer keeps as they play. The hosted player has neither. */
+function EngineSettings({ settings }: { settings: Settings }) {
+  if (HOSTED) {
+    return <Row setting="engine-hosted" title="Engine and song cache" detail="Here YouTube plays in its own player, so there is no engine to choose and nothing kept. Both are in the Noctorium apps for a computer or a phone." />;
+  }
+  return (
+    <>
+      <Row setting="noctorium-engine" title="Engine" detail="The original engine is yt-dlp, as Noctorium has always used. The Noctorium engine is its own: it finds YouTube songs, and their audio when the computer plays it, faster; what it cannot find, the original still does.">
+        <select className="select" value={settings.noctoriumEngine ? 'noctorium' : 'original'} onChange={(e) => send('noctoriumEngine', { on: e.target.value === 'noctorium' })}>
+          <option value="original">Original engine</option>
+          <option value="noctorium">Noctorium engine</option>
+        </select>
+      </Row>
+      <Row setting="song-cache" title="Keep songs as they play" detail="Once a song has loaded whole, the computer keeps it, so playing it again starts at once and works with no internet. With either engine; never radio. For songs the computer plays, not this browser.">
+        <Switch on={settings.songCache ?? true} change={(on) => send('songCache', { on })} label="Keep songs as they play" />
+      </Row>
+      <Row setting="song-cache-size" title="Song cache holds at most" detail="The songs played longest ago make room first.">
+        <select className="select" value={settings.songCacheMb ?? 1024} onChange={(e) => send('songCacheSize', { mb: Number(e.target.value) })}>
+          {CACHE_SIZES_MB.map((mb) => <option key={mb} value={mb}>{megabytes(mb)}</option>)}
+        </select>
+        <button className="button small danger" onClick={() => send('songCacheClear', {})}>Empty it</button>
+      </Row>
     </>
   );
 }

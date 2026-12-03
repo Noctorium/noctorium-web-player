@@ -107,6 +107,7 @@ export const LYRICS_HIGHLIGHTS: Choice[] = [
   { name: 'COLOUR', title: 'Colour', description: 'The line in bright writing, as it has always been.' },
   { name: 'PILL', title: 'Pill', description: 'The line on a soft pill of the accent.' },
   { name: 'LARGER', title: 'Larger', description: 'The line a size up from the rest.' },
+  { name: 'WORDS', title: 'Word by word', description: 'Each word fills with the accent as it is sung, to sing along.' },
 ];
 export const THEME_MODES: Choice[] = [
   { name: 'ONE', title: 'One theme', description: 'The theme you chose, day and night.' },

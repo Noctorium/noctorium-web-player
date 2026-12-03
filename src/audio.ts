@@ -102,7 +102,8 @@ class Audio {
   }
 
   private report(event: string, extra: Record<string, unknown> = {}) {
-    if (this.generation < 0) return;
+    // While the song before is handed to the fader, what the element says is that song's, not the new one's.
+    if (this.generation < 0 || this.handingOff) return;
     const a = this.current;
     live.report({
       event,
@@ -116,22 +117,35 @@ class Audio {
   command(message: Message) {
     const a = this.current;
     switch (message.command) {
-      case 'load':
+      case 'load': {
         this.generation = message.generation;
         this.active = true;
         this.looping = !!message.loop;
         this.volume = clamp(message.volume ?? this.volume);
         this.muted = !!message.muted;
         if (Number.isFinite(message.boostPercent)) sound.setBoost(message.boostPercent);
+        if (Number.isFinite(message.voiceDownPercent)) sound.setVoiceDown(message.voiceDownPercent);
         this.format = {};
         this.counted = { bytes: 0, seconds: 0 };
-        this.load(message.url, !!message.hls, message.generation);
+        const fadeMs = Number(message.crossfadeMs) || 0;
+        const generation = message.generation;
+        const url = message.url;
+        const hls = !!message.hls;
+        this.handingOff = fadeMs > 0;
+        (fadeMs > 0 ? this.handOff(fadeMs) : Promise.resolve(false)).then((fading) => {
+          if (generation !== this.generation) return;
+          this.handingOff = false;
+          this.load(url, hls, generation);
+          if (fading) this.fadeIn(fadeMs);
+        });
         this.changed();
         break;
+      }
       case 'play':
         a.play().catch((error) => this.blocked(error));
         break;
       case 'pause':
+        this.stopFader();
         a.pause();
         break;
       case 'seek':
@@ -148,12 +162,17 @@ class Audio {
       case 'boost':
         if (Number.isFinite(message.percent)) sound.setBoost(message.percent);
         break;
+      case 'voiceDown':
+        if (Number.isFinite(message.percent)) sound.setVoiceDown(message.percent);
+        break;
       case 'loop':
         this.looping = !!message.loop;
         a.loop = this.looping;
         break;
       case 'stop':
       case 'release':
+        this.handingOff = false;
+        this.stopFader();
         a.pause();
         this.unload();
         this.generation = -1;
@@ -165,11 +184,104 @@ class Audio {
 
   /** The volume, through Web Audio for the element it has, on the element itself for the plain one. */
   private applyVolume() {
-    if (this.current === this.main) sound.setVolume(this.volume, this.muted);
+    const volume = this.volume * this.fadeGain;
+    if (this.current === this.main) sound.setVolume(volume, this.muted);
     else {
-      this.current.volume = this.volume;
+      this.current.volume = volume;
       this.current.muted = this.muted;
     }
+  }
+
+  // --- Crossfade ---
+
+  private handingOff = false;
+  /** How far up the song coming in is, 0 to 1: 1 except while it fades in. */
+  private fadeGain = 1;
+  private fadeInTimer?: number;
+  /** A plain element of its own carrying the last seconds of the song before, while it fades out. */
+  private fader?: { element: HTMLAudioElement; hls?: Hls; timer?: number };
+
+  /**
+   * Hands the song playing to a second element, to fade out there over [fadeMs] while the main one -- the one the
+   * booster, the equaliser and the visualiser hear -- loads the next. The second loads the song a moment ahead of
+   * where it is and takes over at that moment, so nothing is heard twice or missed. False, with nothing changed,
+   * when nothing plays or it is not ready in time.
+   */
+  private async handOff(fadeMs: number): Promise<boolean> {
+    const was = this.loaded;
+    const from = this.current;
+    if (!was || from.paused || !(from.currentTime > 0)) return false;
+    this.stopFader();
+    const at = from.currentTime + FADER_LEAD_S;
+    const out = document.createElement('audio');
+    out.preload = 'auto';
+    let player: Hls | undefined;
+    if (was.hls && !out.canPlayType('application/vnd.apple.mpegurl')) {
+      const { default: Hls } = await loadHls();
+      if (Hls.isSupported()) {
+        player = new Hls({ startPosition: at, ...(HOSTED ? {} : { xhrSetup: (xhr: XMLHttpRequest) => { xhr.withCredentials = true; } }) });
+        player.loadSource(was.url);
+        player.attachMedia(out);
+      }
+    }
+    if (!player) {
+      if (was.crossOrigin) out.crossOrigin = 'anonymous';
+      out.src = `${was.url}#t=${at.toFixed(2)}`;
+    }
+    const gone = () => { player?.destroy(); out.removeAttribute('src'); out.load(); };
+    const ready = await new Promise<boolean>((resolve) => {
+      const deadline = performance.now() + FADER_LEAD_S * 1000 + 500;
+      const check = () => {
+        if (from.paused) return resolve(false);
+        if (out.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && from.currentTime >= at) return resolve(true);
+        if (performance.now() > deadline) return resolve(false);
+        window.setTimeout(check, 5);
+      };
+      check();
+    });
+    if (!ready) { gone(); return false; }
+    const level = this.muted ? 0 : this.volume;
+    out.volume = level;
+    await out.play().catch(() => undefined);
+    const fader: NonNullable<typeof this.fader> = { element: out, hls: player };
+    const started = performance.now();
+    fader.timer = window.setInterval(() => {
+      const part = Math.min(1, (performance.now() - started) / fadeMs);
+      out.volume = level * (1 - part);
+      if (part >= 1) this.stopFader();
+    }, FADE_STEP_MS);
+    this.fader = fader;
+    return true;
+  }
+
+  /** Brings the song just loaded up from silence over [fadeMs]. */
+  private fadeIn(fadeMs: number) {
+    window.clearInterval(this.fadeInTimer);
+    const started = performance.now();
+    this.fadeGain = 0;
+    this.applyVolume();
+    this.fadeInTimer = window.setInterval(() => {
+      this.fadeGain = Math.min(1, (performance.now() - started) / fadeMs);
+      this.applyVolume();
+      if (this.fadeGain >= 1) window.clearInterval(this.fadeInTimer);
+    }, FADE_STEP_MS);
+  }
+
+  /** Silences the song fading out at once, and the one coming in at its full volume: a pause or a stop leaves neither half-done. */
+  private stopFader() {
+    if (this.fadeGain < 1) {
+      window.clearInterval(this.fadeInTimer);
+      this.fadeGain = 1;
+      this.applyVolume();
+    }
+    const fader = this.fader;
+    if (!fader) return;
+    this.fader = undefined;
+    window.clearInterval(fader.timer);
+    fader.element.pause();
+    fader.hls?.destroy();
+    fader.element.removeAttribute('src');
+    fader.element.load();
   }
 
   /**
@@ -335,6 +447,11 @@ function bufferedAhead(a: HTMLAudioElement) {
   }
   return 0;
 }
+
+/** How far ahead a crossfade's second element loads the song before, in seconds. */
+const FADER_LEAD_S = 1.2;
+/** How often a crossfade moves the volume. */
+const FADE_STEP_MS = 50;
 
 function clamp(value: number) {
   return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0.72));

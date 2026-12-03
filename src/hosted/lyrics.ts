@@ -1,4 +1,5 @@
 import type { LyricLine, Lyrics, LyricsSource, Track } from '../types';
+import { wordStarts } from '../karaoke';
 
 /*
  * Lyrics for the hosted player, asked for straight from this browser: the sources among Base's eight that
@@ -31,10 +32,11 @@ export function fromLrc(synced?: string | null, plain?: string | null): { lines:
     const stamps = [...raw.matchAll(STAMP)];
     const text = raw.replace(STAMP, '').replace(WORD_STAMP, '').trim();
     if (!text) continue;
+    const words = wordStarts(raw.replace(STAMP, ''), text);
     for (const m of stamps) {
       const fraction = m[3] ?? '';
       const ms = fraction.length === 1 ? Number(fraction) * 100 : fraction.length === 2 ? Number(fraction) * 10 : Number(fraction.slice(0, 3).padEnd(3, '0') || 0);
-      timed.push({ text, startMs: (Number(m[1]) * 60 + Number(m[2])) * 1000 + ms });
+      timed.push({ text, startMs: (Number(m[1]) * 60 + Number(m[2])) * 1000 + ms, ...(words && { words }) });
     }
   }
   if (timed.length) return { lines: timed.sort((a, b) => a.startMs! - b.startMs!), synced: true };

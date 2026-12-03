@@ -7,7 +7,7 @@ import { go, useRoute } from './router';
 import { cls } from './util';
 import { Badge, Layers } from './components/Common';
 import { setServiceBadgeStyle } from './components/Badge';
-import { MediaSession, PlayerBar } from './components/Player';
+import { MediaSession, MiniPlayer, PlayerBar } from './components/Player';
 import { NowPlaying } from './components/NowPlaying';
 import { skinOf, useSkin, WindowTitle } from './components/Skin';
 import { Home } from './pages/Home';
@@ -17,8 +17,9 @@ import { DevicesPage, DownloadsPage, QueuePage } from './pages/Other';
 import { SettingsPage } from './pages/Settings';
 import { AccountPage, Avatar } from './pages/Account';
 import { StatsPage } from './pages/Stats';
+import { YearPage } from './pages/Year';
 import { TogetherPage } from './pages/Together';
-import { closeNowPlaying, openNowPlaying, useUi } from './ui';
+import { closeNowPlaying, MINI_TITLE_MARK, openNowPlaying, useUi } from './ui';
 import { STANDARD_98, windows98Of, windows98Properties } from './windows98';
 import { setIconSet } from './icons';
 import { useLooks, useMore } from './looks';
@@ -105,10 +106,11 @@ function useTheme() {
     window.addEventListener('resize', draw);
     return () => window.removeEventListener('resize', draw);
   }, [shapes]);
+  const { mini } = useUi();
   useEffect(() => {
     const t = playback?.track;
-    document.title = t ? `${t.title} · ${t.artistLine} — Noctorium` : 'Noctorium';
-  }, [playback?.track?.key]);
+    document.title = (mini ? MINI_TITLE_MARK : '') + (t ? `${t.title} · ${t.artistLine} — Noctorium` : 'Noctorium');
+  }, [playback?.track?.key, mini]);
   // The bar and the icons the listener chose: either Toolbar is a bar of another height, and the icons and the
   // services' badges are drawn from the set and the style in force everywhere at once.
   const looks = useLooks();
@@ -331,6 +333,7 @@ function Page() {
     case 'settings': return <SettingsPage />;
     case 'account': return <AccountPage />;
     case 'stats': return <StatsPage />;
+    case 'year': return <YearPage />;
     case 'together': return <TogetherPage />;
     case 'now-playing': openNowPlaying(); return <Home />;
     default: return <Home />;
@@ -368,7 +371,7 @@ export function App() {
   const connection = useLive((l) => l.connection);
   const hasState = useLive((l) => !!l.state.settings);
   const setupDone = useLive((l) => l.state.settings?.setupDone);
-  const { nowPlaying } = useUi();
+  const { nowPlaying, mini } = useUi();
   const route = useRoute();
   const skin = useSkin();
 
@@ -383,6 +386,7 @@ export function App() {
   if (!hasState) return <Gate title="Noctorium">{connection === 'closed' ? 'Noctorium is not answering. Is noctorium web still running?' : 'Connecting…'}</Gate>;
   // A first start: the setup, in place of the page, until it is finished or skipped.
   if (setupDone === false) return <FirstTimeSetup />;
+  if (mini) return <><MiniPlayer /><MediaSession /></>;
 
   return (
     <div className="app">

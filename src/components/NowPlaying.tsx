@@ -13,6 +13,12 @@ import { useLooks, useMore } from '../looks';
 import { lyricsStyle } from '../pages/MoreSettings';
 import { PlaylistLayout } from './PlaylistLayout';
 import { VolumeButton } from './Volume';
+import { sung } from '../karaoke';
+
+/** The line being sung, word by word: what has been sung in the accent. */
+function Sung({ text, count }: { text: string; count: number }) {
+  return <><span className="sung-part">{text.slice(0, count)}</span>{text.slice(count)}</>;
+}
 
 /**
  * The record: a large cover over a blur of itself, and beside it what is up next or the lyrics, lit up line by
@@ -111,7 +117,9 @@ export function LyricsPanel() {
   const position = usePosition(playback);
   const track = playback?.track;
   const box = useRef<HTMLDivElement>(null);
-  const set = lyricsStyle(useMore().lyrics);
+  const look = useMore().lyrics;
+  const set = lyricsStyle(look);
+  const words = look.highlight === 'WORDS';
 
   // Asked for when the lyrics are shown, as every Noctorium does: eight sources is a lot to ask for nobody.
   useEffect(() => {
@@ -155,7 +163,7 @@ export function LyricsPanel() {
           {lines.map((line, i) => (
             <p key={i} data-line={i} className={cls(i === active && 'active', i < active && 'sung')}
               onClick={() => { if (source?.synced && line.startMs != null) send('seek', { positionMs: line.startMs }); }}>
-              {line.text || '♪'}
+              {i === active && words ? <Sung text={line.text} count={sung(line, lines[i + 1]?.startMs, position)} /> : line.text || '♪'}
             </p>
           ))}
           {source?.attribution && <p className="faint" style={{ fontSize: 12, fontWeight: 400 }}>{source.attribution}</p>}

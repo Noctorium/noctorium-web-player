@@ -110,6 +110,7 @@ export function StatsPage() {
         {RANGES.map(([code, label]) => (
           <button key={code} className={code === range ? 'chip on' : 'chip'} onClick={() => setRange(code)}>{label}</button>
         ))}
+        <button className="chip" onClick={() => go('/year')}>Year in review</button>
       </div>
       {!stats && <p className="muted">{asked ? 'Your stats could not be reached. Try again in a moment.' : 'Loading…'}</p>}
       {stats && (

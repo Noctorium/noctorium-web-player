@@ -261,7 +261,26 @@ class Sound {
   }
 
   private get wanted() {
-    return VolumeBoost.isOn(this.percent) || this.watching.SPECTRUM + this.watching.LEVELS > 0;
+    return VolumeBoost.isOn(this.percent) || this.voicePercent > 0 || this.watching.SPECTRUM + this.watching.LEVELS > 0;
+  }
+
+  /** Voice down, out of a hundred: each channel less of what both share. See Base's EqualizerSettings.voiceDown. */
+  private voicePercent = 0;
+  private voiceOwn: GainNode[] = [];
+  private voiceOther: GainNode[] = [];
+
+  setVoiceDown(percent: number) {
+    this.voicePercent = Math.min(100, Math.max(0, Math.round(percent)));
+    this.ensure();
+    this.applyVoice();
+    this.changed();
+  }
+
+  private applyVoice() {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    for (const own of this.voiceOwn) glide(own.gain, 1 - this.voicePercent / 200, now, VOLUME_GLIDE);
+    for (const other of this.voiceOther) glide(other.gain, -this.voicePercent / 200, now, VOLUME_GLIDE);
   }
 
   /** Whether the stream loaded now may go through the graph; a stream from another site without CORS may not. */
@@ -390,7 +409,23 @@ class Sound {
     this.volumeNode.gain.value = Math.max(this.volume, QUIET);
     this.output.gain.value = this.muted || this.volume <= 0 ? 0 : 1;
     this.meter.gain.value = 1 / Math.max(this.volume, QUIET);
-    this.source.connect(this.volumeNode);
+    // Voice down first: each side of a merger is that channel's own share and the other's. A mono song is spread to
+    // both sides before, so its middle -- all of it -- goes too.
+    const sides = c.createChannelSplitter(2);
+    sides.channelInterpretation = 'speakers';
+    const merger = c.createChannelMerger(2);
+    this.voiceOwn = [0, 1].map(() => c.createGain());
+    this.voiceOther = [0, 1].map(() => c.createGain());
+    for (const channel of [0, 1]) {
+      this.voiceOwn[channel].gain.value = 1 - this.voicePercent / 200;
+      this.voiceOther[channel].gain.value = -this.voicePercent / 200;
+      sides.connect(this.voiceOwn[channel], channel);
+      sides.connect(this.voiceOther[channel], 1 - channel);
+      this.voiceOwn[channel].connect(merger, 0, channel);
+      this.voiceOther[channel].connect(merger, 0, channel);
+    }
+    this.source.connect(sides);
+    merger.connect(this.volumeNode);
     this.dry.connect(this.mix);
     this.chain.output.connect(this.wet);
     this.wet.connect(this.mix);

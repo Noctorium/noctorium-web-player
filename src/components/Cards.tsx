@@ -70,7 +70,7 @@ export function LocalCard({ playlist }: { playlist: LocalPlaylist }) {
       <Cover url={bigArtwork(playlist.artworkUrl, 352)} />
       <div className="card-title ellipsis">{playlist.title}</div>
       <div className="card-sub ellipsis" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        {!HOSTED && <Badge provider="LOCAL" />} {plural(playlist.tracks.length, 'track')}
+        {!HOSTED && <Badge provider="LOCAL" />} {playlist.smart ? 'Smart playlist' : plural(playlist.tracks.length, 'track')}
       </div>
     </div>
   );
