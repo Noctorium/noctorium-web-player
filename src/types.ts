@@ -120,7 +120,7 @@ export interface Search {
   searchBang?: string;
   activeSearchMode?: Search['mode'];
   /** What the search looks for: everything (MUSIC), or only PLAYLISTS. */
-  kind?: 'MUSIC' | 'RADIO' | 'ARTISTS' | 'PLAYLISTS';
+  kind?: 'MUSIC' | 'RADIO' | 'ARTISTS' | 'PLAYLISTS' | 'LYRICS';
 }
 
 /** A row of an artist's page: Albums, Singles & EPs, Playlists, as the service has them. */
@@ -584,6 +584,13 @@ export interface State {
   people?: People;
   /** From a Noctorium that tells of pasted links; the hosted player sends none. */
   link?: Link;
+  tikTok?: TikTok;
 }
+
+/**
+ * A TikTok link pasted into Search: its song being found ('working', text saying on what), in "From TikTok"
+ * ('done', with the track), a sound nobody knows kept and waiting for a name ('naming'), or 'failed'.
+ */
+export interface TikTok { at: 'idle' | 'working' | 'naming' | 'done' | 'failed'; text?: string; caption?: string; track?: Track }
 
 export type Command = { type: string; [field: string]: unknown };

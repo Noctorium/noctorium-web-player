@@ -787,6 +787,10 @@ label.smart-rule { grid-template-columns: auto 1fr; }
 .np-hero { display: flex; flex-direction: column; min-height: 0; align-items: center; justify-content: safe center; gap: 18px; overflow: auto; padding: 8px 0; }
 .np-hero .cover { width: min(calc(100dvh - var(--player) - 330px), 100%, 520px); min-width: 160px; flex: none; border-radius: 18px; box-shadow: var(--shadow); }
 .np-hero .cover.round { border-radius: 50%; }
+.np-hero .np-sound { aspect-ratio: 1; display: flex; flex-direction: column; justify-content: center; padding: 12%; box-sizing: border-box; background: var(--card); }
+.np-hero .np-sound .visualiser { width: 100%; height: 100%; }
+.np-hero .np-sound .visualiser.meter, .np-hero .np-sound .visualiser.blind { height: auto; align-items: center; text-align: center; }
+.round-button.on { color: var(--accent); }
 .np-hero .words { text-align: center; max-width: 560px; }
 .np-hero h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
 .np-hero .artist { color: var(--subtext); font-size: 16px; }

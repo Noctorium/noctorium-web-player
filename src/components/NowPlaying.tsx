@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { ChevronDown, ExternalLink, RefreshCw, UserPlus } from '../icons';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Columns3, ExternalLink, RefreshCw, UserPlus } from '../icons';
+import { Visualiser } from './Visualiser';
 import { send, usePart } from '../live';
 import { closeNowPlaying, setPanel, useUi } from '../ui';
 import { openArtistOf, opensArtist } from '../artists';
@@ -39,6 +40,8 @@ function SideBySide() {
   const playback = usePart('playback');
   const queue = usePart('queue');
   const { panel } = useUi();
+  const looks = useLooks();
+  const [showSound, setShowSound] = useState(false);
   const track = playback?.track;
 
   if (!track) {
@@ -51,16 +54,20 @@ function SideBySide() {
   }
 
   const big = bigArtwork(track.artworkUrl);
+  const onYouTube = HOSTED && (track.provider === 'YOUTUBE_MUSIC' || track.provider === 'YOUTUBE_VIDEO');
   const upcoming = queue ? queue.tracks : [];
   return (
     <div className="now-playing">
       <div className="backdrop" style={{ backgroundImage: big ? `url("${big}")` : undefined }} />
       <button className="round-button np-close" aria-label="Close" onClick={closeNowPlaying}><ChevronDown size={24} /></button>
       <div className="np-hero">
-        {HOSTED && (track.provider === 'YOUTUBE_MUSIC' || track.provider === 'YOUTUBE_VIDEO')
+        {onYouTube
           // YouTube's own player is laid over this spot; see hosted/Stage.tsx.
           ? <div className="cover yt-slot" />
-          : <Cover url={big} />}
+          : showSound
+            // The visualiser large, over the cover: the style chosen in Settings, or Bars where that is off.
+            ? <div className="cover np-sound"><Visualiser style={looks.visualiser === 'OFF' ? 'BARS' : undefined} /></div>
+            : <Cover url={big} />}
         <div className="words">
           <h1>{track.title}</h1>
           <div className="artist">
@@ -77,6 +84,10 @@ function SideBySide() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LikeButton size={22} />
           <Controls big />
+          {!onYouTube && (
+            <button className={cls('round-button', showSound && 'on')} aria-label="Visualiser" aria-pressed={showSound} title="Visualiser"
+              onClick={() => setShowSound(!showSound)}><Columns3 size={20} /></button>
+          )}
           {!HOSTED && <button className="round-button" aria-label="Follow the artist" title="Follow the artist" onClick={() => send('follow')}><UserPlus size={20} /></button>}
           {/* A phone's player bar has no volume of its own; the booster is reached from here. */}
           <VolumeButton className="show-small" size={20} />

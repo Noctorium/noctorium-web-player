@@ -24,6 +24,7 @@ import { CROSSFADE_MAX_SECONDS, startNextNow } from '../base/crossfade';
 import { youtube } from './youtube';
 import { logPlay, smartTracks, type Plays, type SmartRules } from '../smart';
 import { MOODS, mixRadio } from '../radio';
+import { downsample, findTikTok, FROM_TIKTOK, SONG_FIND_RATE } from '../songFind';
 
 /*
  * Noctorium for the hosted player: what `noctorium web` does on a computer, done in the browser instead.
@@ -470,8 +471,11 @@ export class HostedEngine {
         return this.emitLibrary();
       }
       case 'search': return this.runSearch(String(c.query ?? ''));
+      case 'openTikTok': return this.openTikTok(String(c.link ?? ''));
+      case 'clearTikTok': this.tikTokId++; return this.store.part('tikTok', { at: 'idle' });
+      case 'keepTikTokSound': throw new Problem('A sound nobody knows is kept by Noctorium on your computer or phone');
       case 'searchKind':
-        this.search = { ...this.search, kind: c.kind === 'PLAYLISTS' ? 'PLAYLISTS' : 'MUSIC' };
+        this.search = { ...this.search, kind: c.kind === 'PLAYLISTS' || c.kind === 'LYRICS' ? c.kind : 'MUSIC' };
         return this.runSearch(this.search.query, true);
       case 'searchMode':
         this.search = { ...this.search, mode: c.mode as Search['mode'] };
@@ -1360,12 +1364,69 @@ export class HostedEngine {
    * A search, bangs and all: `!sc daft punk` asks SoundCloud alone for "daft punk", whatever the page's own choice,
    * which stays as it was; the query keeps what was typed. A bang alone has chosen the service and asks nothing yet.
    */
+  private tikTokId = 0;
+
+  /**
+   * A TikTok link: its song into "From TikTok". TikTok's own name for the sound when it is a song, found on YouTube
+   * Music by this player's server; otherwise the sound itself, fetched through the server, decoded here and put to
+   * Shazam by Song Find. A sound nobody knows is not kept: there is nowhere here to keep it.
+   */
+  private async openTikTok(link: string) {
+    const id = ++this.tikTokId;
+    const say = (part: import('../types').TikTok) => { if (id === this.tikTokId) this.store.part('tikTok', part); };
+    say({ at: 'working', text: 'Reading the TikTok…' });
+    try {
+      const found = await ask<{ sound: { title: string; author: string; original: boolean; audio: boolean }; track?: Track }>('tiktok', { url: link });
+      let track = found.track;
+      if (!track && found.sound.audio) {
+        say({ at: 'working', text: 'Asking Shazam…' });
+        track = await this.shazamTikTok(link);
+      }
+      if (id !== this.tikTokId) return;
+      if (!track) return say({ at: 'failed', text: 'Nobody knows that TikTok’s sound. Noctorium on your computer or phone can keep it under a name.' });
+      let list = this.playlists.find((p) => p.title === FROM_TIKTOK && !p.smart);
+      if (!list) {
+        list = { id: `p${Date.now().toString(36)}`, title: FROM_TIKTOK, tracks: [], artworkUrl: track.artworkUrl };
+        this.playlists = [...this.playlists, list];
+      }
+      if (!list.tracks.some((t) => t.key === track!.key)) this.editLocal(list.id, (p) => ({ ...p, tracks: [...p.tracks, track!] }));
+      this.savePlaylists();
+      say({ at: 'done', text: `${track.title} by ${track.artistLine} is in “${FROM_TIKTOK}”.`, track });
+    } catch (error) {
+      say({ at: 'failed', text: error instanceof Error ? error.message : 'Could not open that TikTok' });
+    }
+  }
+
+  private async shazamTikTok(link: string): Promise<Track | undefined> {
+    const response = await fetch(`/api/music?op=tiktokaudio&url=${encodeURIComponent(link)}`);
+    if (!response.ok) return undefined;
+    const context = new AudioContext();
+    try {
+      const decoded = await context.decodeAudioData(await response.arrayBuffer());
+      const samples = downsample(decoded.getChannelData(0), decoded.sampleRate).subarray(0, SONG_FIND_RATE * 12);
+      const reply = await fetch('/api/music?op=songfind', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: samples.slice().buffer });
+      return ((await reply.json().catch(() => ({}))) as { track?: Track }).track;
+    } finally {
+      void context.close();
+    }
+  }
+
   private async runSearch(query: string, again = false) {
     const typed = query.trim();
     if (!typed) return;
-    const { query: words, bang } = parseBangs(typed);
+    // A TikTok link is not searched: its song is found and put in "From TikTok".
+    const tikTokLink = findTikTok(typed);
+    if (tikTokLink) {
+      if (typed === this.search.query && !again) return;
+      this.search = { ...this.search, query: typed, loading: false, tracks: [], playlists: [], albums: [], artists: [] };
+      this.store.part('search', this.search);
+      return this.openTikTok(tikTokLink);
+    }
+    // A line of lyrics goes to YouTube Music, whose search matches the words inside songs; no bangs in a line of a song.
+    const lyrics = this.search.kind === 'LYRICS';
+    const { query: words, bang } = lyrics ? { query: typed, bang: undefined } : parseBangs(typed);
     const q = words.trim();
-    const mode = bang?.mode ?? this.search.mode;
+    const mode = lyrics ? 'YOUTUBE_MUSIC' : bang?.mode ?? this.search.mode;
     if (!again && typed === this.search.query && !this.search.loading && (this.search.tracks.length || !q)) return;
     const id = ++this.searchId;
     const changed = typed !== this.search.query;
@@ -1378,7 +1439,7 @@ export class HostedEngine {
     if (!q) return;
     if (!searching) throw new Problem('Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal are searched by Noctorium on your computer or phone');
     try {
-      const found = await ask<Omit<Search, 'query' | 'mode' | 'loading'>>('search', { q, mode, kind: this.search.kind ?? 'MUSIC' });
+      const found = await ask<Omit<Search, 'query' | 'mode' | 'loading'>>('search', { q, mode, kind: lyrics ? 'MUSIC' : this.search.kind ?? 'MUSIC' });
       if (id !== this.searchId) return;
       this.learn(found.playlists);
       this.learn(found.albums.map((a) => ({

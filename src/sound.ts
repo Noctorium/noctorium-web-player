@@ -412,7 +412,12 @@ class Sound {
     // Voice down first: each side of a merger is that channel's own share and the other's. A mono song is spread to
     // both sides before, so its middle -- all of it -- goes too.
     const sides = c.createChannelSplitter(2);
-    sides.channelInterpretation = 'speakers';
+    // A splitter's own interpretation is fixed at discrete (setting it throws), so a stereo gain before it does the spreading.
+    const spread = c.createGain();
+    spread.channelCount = 2;
+    spread.channelCountMode = 'explicit';
+    spread.channelInterpretation = 'speakers';
+    spread.connect(sides);
     const merger = c.createChannelMerger(2);
     this.voiceOwn = [0, 1].map(() => c.createGain());
     this.voiceOther = [0, 1].map(() => c.createGain());
@@ -424,7 +429,7 @@ class Sound {
       this.voiceOwn[channel].connect(merger, 0, channel);
       this.voiceOther[channel].connect(merger, 0, channel);
     }
-    this.source.connect(sides);
+    this.source.connect(spread);
     merger.connect(this.volumeNode);
     this.dry.connect(this.mix);
     this.chain.output.connect(this.wet);

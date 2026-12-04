@@ -22,11 +22,11 @@ import { cls } from '../util';
 /** A frame from the computer older than this is a frame from before a pause: the bars fall. */
 const STALE_MS = 400;
 
-export function Visualiser({ className }: { className?: string }) {
+export function Visualiser({ className, style: chosen }: { className?: string; style?: string }) {
   const looks = useLooks();
   const reach = useReach();
   const playback = usePart('playback');
-  const style = looks.visualiser;
+  const style = (chosen ?? looks.visualiser) as typeof looks.visualiser;
   const shown = shownWith(style, reach.analysis);
   const spectrum = wants(shown) === 'SPECTRUM';
   const local = reach.where === 'here';

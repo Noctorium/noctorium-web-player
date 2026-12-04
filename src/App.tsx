@@ -3,6 +3,7 @@ import { FirstTimeSetup } from './components/FirstTimeSetup';
 import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Headphones, Home as HomeIcon, Library as LibraryIcon, ListMusic, MonitorSpeaker, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
 import { live, send, useLive, usePart } from './live';
 import { HOSTED } from './mode';
+import { findTikTok } from './songFind';
 import { go, useRoute } from './router';
 import { cls } from './util';
 import { Badge, Layers } from './components/Common';
@@ -218,6 +219,8 @@ function TopBar() {
   function typed(value: string) {
     // A music link pasted in plays at once when Settings says so: no Enter, no Link page.
     const pasted = value.trim();
+    // A TikTok link opens its card on the Search page, pasted or typed.
+    if (findTikTok(pasted)) { setText(value); go(`/search?q=${encodeURIComponent(pasted)}`, route.page === 'search'); return; }
     if (playLinks && pasted.length - text.trim().length >= 8 && /^https?:\/\//.test(pasted)) {
       setText(value);
       send('openLink', { text: pasted }).then((e) => !e && live.notice('Opening the link…'));
@@ -236,6 +239,7 @@ function TopBar() {
   function submit() {
     const q = text.trim();
     if (!q) return;
+    if (findTikTok(q)) { closeNowPlaying(); go(`/search?q=${encodeURIComponent(q)}`); return; }
     if (/^https?:\/\//.test(q) || /^(music\.youtube\.com|soundcloud\.com|youtu\.be)/.test(q) || (!HOSTED && /^[\w-]+\.bandcamp\.com\//.test(q))) {
       send('openLink', { text: q }).then((e) => !e && live.notice('Opening the link…'));
       return;

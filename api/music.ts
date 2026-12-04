@@ -1,6 +1,8 @@
 import { interleave, Upstream, type Locale } from './_lib/common.js';
 import * as soundcloud from './_lib/soundcloud.js';
 import * as youtube from './_lib/youtube.js';
+import * as shazam from './_lib/shazam.js';
+import * as tiktok from './_lib/tiktok.js';
 
 /*
  * The hosted player's one function: what a page cannot ask YouTube Music or SoundCloud itself, because neither
@@ -13,6 +15,7 @@ import * as youtube from './_lib/youtube.js';
  *   ?op=radio&key=<provider>:<id>
  *   ?op=stream&id=<SoundCloud track id>[&progressive=1, a plain MP3 even for a long track]
  *   ?op=link&url=<a YouTube, YouTube Music or SoundCloud address>
+ *   ?op=tiktok&url=<a TikTok video>, and ?op=tiktokaudio&url=<the same> for its sound
  *
  * hl and gl, from the browser's language, say which language and which country's catalogue to ask for.
  */
@@ -45,6 +48,14 @@ function youTubeId(address: URL): string | undefined {
 async function link(text: string, where: Locale) {
   const address = new URL(/^https?:\/\//.test(text) ? text : `https://${text}`);
   const host = address.hostname.replace(/^(www|m)\./, '');
+  // A TikTok's song, for Noctorium Lite and the iPhone app, which play what a link gives them.
+  if (tiktok.isTikTok(address.toString())) {
+    const sound = await tiktok.open(address.toString());
+    if (sound.original) throw new Upstream('That TikTok uses an original sound. The full Noctorium app can work out its song');
+    const found = (await youtube.search(`${sound.author} ${sound.title}`.trim(), false, where)).tracks[0];
+    if (!found) throw new Upstream(`YouTube Music has no “${sound.title}”`);
+    return { track: found };
+  }
   if (host === 'soundcloud.com' || host === 'on.soundcloud.com') return soundcloud.resolve(address.toString());
   if (host === 'music.youtube.com' || host === 'youtube.com' || host === 'youtu.be') {
     const list = address.searchParams.get('list');
@@ -62,7 +73,7 @@ async function link(text: string, where: Locale) {
       if (id) return { playlist: { key: `yt:${id}` } };
     }
   }
-  throw new Upstream('Noctorium opens YouTube, YouTube Music and SoundCloud links');
+  throw new Upstream('Noctorium opens YouTube, YouTube Music, SoundCloud and TikTok links');
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -153,6 +164,15 @@ export async function GET(request: Request): Promise<Response> {
         // Signed addresses last a couple of hours; never hand out one somebody else was given earlier.
         return json(await soundcloud.stream(id, url.searchParams.get('progressive') === '1'), 0);
       }
+      // A TikTok video's sound, and YouTube Music's best match when it is a song TikTok knows by name.
+      case 'tiktok': {
+        const sound = await tiktok.open((url.searchParams.get('url') ?? '').trim());
+        const track = sound.original ? undefined
+          : (await youtube.search(`${sound.author} ${sound.title}`.trim(), false, where).catch(() => undefined))?.tracks[0];
+        return json({ sound: { title: sound.title, author: sound.author, original: sound.original, caption: sound.caption, audio: !!sound.audioUrl }, track }, 0);
+      }
+      // That video's sound only, for the page to put to Shazam: never any other address.
+      case 'tiktokaudio': return await tiktok.audio((url.searchParams.get('url') ?? '').trim());
       case 'link': {
         const text = (url.searchParams.get('url') ?? '').trim();
         if (!text) throw new Upstream('Paste a link');
@@ -167,5 +187,28 @@ export async function GET(request: Request): Promise<Response> {
         : 'The service could not be reached';
     if (!(error instanceof Upstream)) console.error(error);
     return json({ error: message }, 0, 502);
+  }
+}
+
+/**
+ * Song Find (POST ?op=songfind): twelve seconds or less of what the page's microphone heard, 16 kHz mono 16-bit
+ * little-endian, as the body. The fingerprint is made here and only it goes to Shazam; the sound is kept nowhere.
+ * The song comes back with YouTube Music's best match for it, to play.
+ */
+export async function POST(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.searchParams.get('op') !== 'songfind') return json({ error: 'Unknown request' }, 0, 400);
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.length > shazam.SAMPLE_RATE * 2 * 12 + 2) return json({ error: 'More than twelve seconds' }, 0, 413);
+  // Copied, so the samples start on a whole 16-bit boundary whatever offset the body came at.
+  const samples = new Int16Array(body.slice(0, body.length - (body.length % 2)).buffer);
+  try {
+    const song = await shazam.identify(samples);
+    if (!song) return json({}, 0);
+    const found = await youtube.search(`${song.artist} ${song.title}`.trim(), false, locale(url)).catch(() => undefined);
+    return json({ song, track: found?.tracks[0] }, 0);
+  } catch (error) {
+    console.error(error);
+    return json({ error: 'Shazam could not be reached' }, 0, 502);
   }
 }
