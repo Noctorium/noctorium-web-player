@@ -75,6 +75,8 @@ interface Prefs {
   homeLayout?: string;
   /** Whether the first-time setup is finished or skipped: see firstVisit below. */
   setupDone?: boolean;
+  /** The artists and moods the setup was told about, as Base's Taste. */
+  taste?: { artists: string[]; moods: string[] };
   /** The services' badges with their marks, or with their letters, as Base's ServiceBadgeStyle. */
   serviceBadgeStyle: string;
   /** Where Settings is: beside the picture at the top, or among the pages. */
@@ -308,6 +310,7 @@ export class HostedEngine {
       statusBar: p.statusBar, iconSet: p.iconSet, iconSets: ICON_SETS, homePlay: p.homePlay, homePlays: HOME_PLAYS,
       homeLayout: p.homeLayout ?? 'CLASSIC', homeLayouts: HOME_LAYOUTS,
       setupDone: p.setupDone !== false,
+      taste: p.taste ?? { artists: [], moods: [] },
       serviceBadgeStyle: p.serviceBadgeStyle, serviceBadgeStyles: SERVICE_BADGE_STYLES,
       settingsButton: p.settingsButton ?? 'home',
       more: moreOf(p.more),
@@ -398,6 +401,7 @@ export class HostedEngine {
       case 'joinRoom': return this.together.join(String(c.code ?? ''));
       case 'leaveRoom': return this.together.leave();
       case 'roomForEveryone': return this.together.act({ type: 'everyone', on: !!c.on });
+      case 'roomParty': return this.together.act({ type: 'party', on: !!c.on });
     }
     if (this.together.inRoom && this.inRoom(c, track)) return;
     if (this.changeMore(c)) return;
@@ -427,6 +431,34 @@ export class HostedEngine {
         this.prefs.setupDone = true;
         this.savePrefs();
         return this.emitSettings();
+      case 'tasteMood': case 'tasteArtist': {
+        const taste = this.prefs.taste ?? { artists: [], moods: [] };
+        if (c.type === 'tasteMood') {
+          if (!MOODS.some((m) => m.id === c.mood)) throw new Problem('No such mood');
+          const mood = String(c.mood);
+          taste.moods = taste.moods.includes(mood) ? taste.moods.filter((m) => m !== mood) : [...taste.moods, mood];
+        } else {
+          const name = String(c.name ?? '').trim().slice(0, 80);
+          if (!name) throw new Problem('No artist');
+          const there = taste.artists.some((a) => a.toLowerCase() === name.toLowerCase());
+          taste.artists = there ? taste.artists.filter((a) => a.toLowerCase() !== name.toLowerCase()) : [...taste.artists, name].slice(0, 30);
+        }
+        this.prefs.taste = taste;
+        this.savePrefs();
+        return this.emitSettings();
+      }
+      // The setup's last button: done, and a radio from the first artist chosen, or else the first mood.
+      case 'firstMix': {
+        this.prefs.setupDone = true;
+        this.savePrefs();
+        this.emitSettings();
+        const taste = this.prefs.taste;
+        const artist = taste?.artists[0];
+        const mood = MOODS.find((m) => m.id === taste?.moods[0]);
+        if (artist) return this.radioFrom('Your first mix', undefined, () => this.radioFromSearch(artist, false));
+        if (mood) return this.radioFrom('Your first mix', undefined, () => this.radioFromSearch(mood.search, true));
+        return;
+      }
       case 'serviceBadgeStyle': return this.choose('serviceBadgeStyle', c.name, SERVICE_BADGE_STYLES, 'No such badges');
       case 'statusBar': this.prefs.statusBar = !!c.on; this.savePrefs(); return this.emitSettings();
       case 'queueColumns':

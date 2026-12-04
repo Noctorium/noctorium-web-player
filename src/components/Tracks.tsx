@@ -7,6 +7,7 @@ import { live, send, usePart } from '../live';
 import { canKeep, canLike, cls, formatTime, isLiked, pageUrl, providerName } from '../util';
 import { Badge, Eq, Prompt } from './Common';
 import { openDialog, openMenu } from '../ui';
+import { saveShareCard } from '../shareCard';
 
 /** Where a list came from, which decides what playing from it means and what can be done to it. */
 export type Context =
@@ -179,6 +180,7 @@ export function TrackMenu({ track, context, index }: { track: Track; context?: C
       )}
       <button onClick={() => send('pin', { track })}><Pin size={17} /> Pin to Home</button>
       <button onClick={() => { navigator.clipboard?.writeText(pageUrl(track)).then(() => live.notice('Link copied', 'good'), () => send('copyLink', { track })); }}><Link2 size={17} /> Copy the link</button>
+      <button onClick={() => void saveShareCard(track)}><Download size={17} /> Save a share card</button>
       <button onClick={() => window.open(pageUrl(track), '_blank', 'noopener')}><ExternalLink size={17} /> {track.provider === 'BANDCAMP' ? 'Buy it on Bandcamp' : `Open on ${providerName[track.provider]}`}</button>
       {context?.kind === 'queue' && index != null && (
         <><hr /><button onClick={() => send('removeQueue', { index })}><Trash2 size={17} /> Take out of the queue</button></>

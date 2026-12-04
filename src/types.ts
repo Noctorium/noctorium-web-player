@@ -522,6 +522,11 @@ export interface Settings {
    * taken as done: see components/FirstTimeSetup.tsx.
    */
   setupDone?: boolean;
+  /** The artists and moods (by Base's Mood name) the listener said they like, from 0.54 on. */
+  taste?: { artists: string[]; moods: string[] };
+  /** "Discover weekly", and the sound preset the settings match (Base's SoundPreset), if any. Noctorium on a computer only. */
+  discoverWeekly?: boolean;
+  soundPreset?: string;
   homeLayouts?: Choice[];
   /** The volume's look, day and night, own themes and looks, the buttons and the lyrics. From 0.50 on. */
   more?: import('./base/more').More;
@@ -551,6 +556,9 @@ export interface Together {
   everyone: boolean;
   busy: boolean;
   message?: string;
+  /** A party, and the page its guests add songs from: what the QR code says. */
+  party?: boolean;
+  partyLink?: string;
 }
 
 export interface SignIn { state: 'idle' | 'waiting' | 'checking' | 'done' | 'failed'; code?: string; message?: string }
