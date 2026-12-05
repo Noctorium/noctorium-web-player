@@ -3,6 +3,7 @@ import type { Command, State } from './types';
 import { audio } from './audio';
 import { received } from './feed';
 import { HOSTED } from './mode';
+import { playSound, soundForCommand } from './customise';
 
 /*
  * The one connection to `noctorium web`.
@@ -143,6 +144,7 @@ class Live {
 
   notice(text: string, tone: Notice['tone'] = 'normal') {
     const id = this.noticeId++;
+    if (tone === 'bad') playSound('ERROR');
     this.notices = [...this.notices.filter((n) => n.text !== text), { id, text, tone }].slice(-3);
     this.emit();
     setTimeout(() => {
@@ -188,7 +190,10 @@ class Live {
 export const live = new Live();
 
 /** Shorthand for live.send. */
-export const send = (type: string, fields: Record<string, unknown> = {}) => live.send({ type, ...fields });
+export const send = (type: string, fields: Record<string, unknown> = {}) => {
+  soundForCommand(type, fields);
+  return live.send({ type, ...fields });
+};
 
 export function useLive<T>(select: (live: Live) => T): T {
   return useSyncExternalStore(live.subscribe, () => select(live));

@@ -3,7 +3,8 @@ import {
   ArrowLeft, ArrowRight, Check, ExternalLink, Headphones, Info, Link2, ListMusic, Monitor, Palette, Pause, Play, Plus, Search as SearchIcon, Shuffle,
   SkipForward, Smartphone, TriangleAlert, Upload, User, Globe, Heart,
 } from '../icons';
-import { ButtonSettings, DayAndNightSettings, LookSettings, LyricsSettings, OwnThemes, PagePictureSettings, VolumeSettings } from './MoreSettings';
+import { BackdropSettings, ButtonSettings, DayAndNightSettings, DensitySettings, FontSettings, KeySettings, LookSettings, LyricsSettings, MiniSkinSettings, MotionSettings, OwnThemes, PagePictureSettings, SidebarSettings, UiSoundSettings, VolumeSettings } from './MoreSettings';
+import { pages as sidebarPages } from '../sidebarPages';
 import { live, send, usePart } from '../live';
 import { go, useRoute } from '../router';
 import { SPEEDS, cls, providerName, speedName } from '../util';
@@ -313,6 +314,8 @@ function PageSettings({ page, settings }: { page: string; settings: Settings }) 
     case 'look-theme': return <ThemeSettings settings={settings} />;
     case 'look-player': return <PlayerSettings settings={settings} />;
     case 'look-now-playing': return <NowPlayingSettings />;
+    case 'look-layout': return <><FontSettings /><DensitySettings /><SidebarSettings pages={sidebarPages} /><UiSoundSettings /></>;
+    case 'look-keys': return <KeySettings />;
     case 'listening-playback': return <PlaybackSettings settings={settings} />;
     case 'listening-sound': return <SoundSettings settings={settings} />;
     case 'listening-search': return <SearchSettings settings={settings} />;
@@ -466,6 +469,7 @@ function ThemeSettings({ settings }: { settings: Settings }) {
       </Row>
       {settings.more && <><DayAndNightSettings /><OwnThemes /></>}
       <PagePictureSettings />
+      <MotionSettings />
     </>
   );
 }
@@ -505,6 +509,7 @@ function PlayerSettings({ settings }: { settings: Settings }) {
         <p className="setting-note">Standard and Line are Lucide (ISC); the others are Material Icons (Apache 2.0), in the styles the desktop and the phone draw them in.</p>
       </Block>
       {settings.more && <ButtonSettings />}
+      <MiniSkinSettings />
       <Row setting="settings-button" title="Settings button" detail="A gear at the top beside your picture, or Settings among the pages in the sidebar and tab bar.">
         <Chips choices={[['home', 'Home screen'], ['toolbar', 'Toolbar']]} chosen={settings.settingsButton ?? 'home'} choose={(placement) => send('settingsButton', { placement })} />
       </Row>
@@ -545,6 +550,7 @@ function NowPlayingSettings() {
         {/* Measured only while it is on the screen, and shown only while there is something to measure. */}
         {looks.visualiser !== 'OFF' && playing && <Visualiser className="preview" />}
       </Row>
+      <BackdropSettings />
       <Row setting="queue-columns" title="Queue columns" wide detail="The Playlist layout’s table: tick the columns it has, and move them into the order you want. The title is always there.">
         <ColumnsEditor />
       </Row>

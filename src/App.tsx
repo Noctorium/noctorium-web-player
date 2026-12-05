@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FirstTimeSetup } from './components/FirstTimeSetup';
-import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Headphones, Home as HomeIcon, Library as LibraryIcon, ListMusic, MonitorSpeaker, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
+import { ArrowLeft, ArrowRight, BookmarkPlus, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
 import { live, send, useLive, usePart } from './live';
 import { HOSTED } from './mode';
 import { findTikTok } from './songFind';
@@ -29,20 +29,11 @@ import { parse as parseBangs } from './base/searchBangs';
 import { accentIsWriting, onAccent } from './base/contrast';
 import { glowImage } from './base/glow';
 import { providerName } from './util';
+import { applyLook, customise, motionNow, playSound, seasonColours, useCustomise } from './customise';
+import { actionFor, keyName, sidebarOrder } from './base/customise';
+import { MotionCanvas } from './components/Motion';
 
-const allPages = [
-  ['home', 'Home', HomeIcon],
-  ['search', 'Search', SearchIcon],
-  ['library', 'Library', LibraryIcon],
-  ['queue', 'Queue', ListMusic],
-  ['downloads', 'Downloads', Download],
-  ['together', 'Together', Headphones],
-  ['devices', 'Devices', MonitorSpeaker],
-  ['settings', 'Settings', SettingsIcon],
-] as const;
-
-/** What only a Noctorium on a computer has: files kept on it, and its speakers and Connect. */
-const pages = HOSTED ? allPages.filter(([id]) => id !== 'downloads' && id !== 'devices') : allPages;
+import { pages } from './sidebarPages';
 
 /** The pages for the sidebar and the tab bar: Settings among them only while its button is not on the top bar. */
 function usePages() {
@@ -65,9 +56,13 @@ const YouTubeStage = HOSTED ? lazy(() => import('./hosted/Stage')) : null;
 function useTheme() {
   const settings = usePart('settings');
   const playback = usePart('playback');
+  const custom = useCustomise();
+  // A season's colours stand in for the theme's while seasons are on and one is current; the theme itself is left as it is.
+  const season = settings && !skinOf(settings) ? seasonColours(custom) : undefined;
+  useLayoutEffect(() => applyLook(custom), [custom]);
   useLayoutEffect(() => {
-    const c = settings?.colours;
-    if (!c) return;
+    const c = season ? { ...settings?.colours, ...season, onAccent: undefined, glow: undefined } : settings?.colours;
+    if (!c || !settings) return;
     const root = document.documentElement;
     const skin = skinOf(settings);
     const scheme = skin === '98' ? windows98Of(settings) : undefined;
@@ -92,8 +87,8 @@ function useTheme() {
     root.classList.toggle('skin-98', skin === '98');
     root.classList.toggle('skin-xp', skin === 'xp');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.panel);
-  }, [settings?.colours, settings?.animations, settings?.theme]);
-  const light = settings?.colours?.glow;
+  }, [settings?.colours, settings?.animations, settings?.theme, season]);
+  const light = season ? undefined : settings?.colours?.glow;
   const shapes = light && JSON.stringify([light.strength, light.shapes]);
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -148,19 +143,24 @@ function useKeys() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      // A key being chosen in Settings > Keys is that page's.
+      if (target.closest('input, textarea, select, [contenteditable], [data-key-capture]')) return;
       const playback = live.state.playback;
-      switch (e.key) {
-        case ' ': e.preventDefault(); send('toggle'); break;
-        case 'ArrowRight': if (playback?.track) send('seek', { positionMs: Math.min(playback.positionMs + (e.shiftKey ? 30000 : 5000), playback.durationMs - 500) }); break;
-        case 'ArrowLeft': if (playback?.track) send('seek', { positionMs: Math.max(0, playback.positionMs - (e.shiftKey ? 30000 : 5000)) }); break;
-        case 'n': send('next'); break;
-        case 'p': send('previous'); break;
-        case 's': send('shuffle'); break;
-        case 'r': send('repeat'); break;
-        case 'm': send('mute'); break;
-        case 'l': if (playback?.track) send('like', { track: playback.track }); break;
-        case '/': e.preventDefault(); document.querySelector<HTMLInputElement>('.searchbox input')?.focus(); break;
+      // The listener's own keys where they set them (Settings > Keys), the usual ones otherwise.
+      const seek = (by: number) => playback?.track && send('seek', { positionMs: Math.min(Math.max(0, playback.positionMs + by), playback.durationMs - 500) });
+      switch (actionFor(customise().keys, keyName(e))) {
+        case 'toggle': e.preventDefault(); send('toggle'); break;
+        case 'forward': seek(5000); break;
+        case 'back': seek(-5000); break;
+        case 'forwardLong': seek(30000); break;
+        case 'backLong': seek(-30000); break;
+        case 'next': send('next'); break;
+        case 'previous': send('previous'); break;
+        case 'shuffle': send('shuffle'); break;
+        case 'repeat': send('repeat'); break;
+        case 'mute': send('mute'); break;
+        case 'like': if (playback?.track) send('like', { track: playback.track }); break;
+        case 'search': e.preventDefault(); document.querySelector<HTMLInputElement>('.searchbox input')?.focus(); break;
       }
     };
     window.addEventListener('keydown', key);
@@ -171,12 +171,15 @@ function useKeys() {
 function Sidebar() {
   const route = useRoute();
   const library = usePart('library');
+  const shown = usePages();
+  const { sidebarOrder: order } = useCustomise();
+  const ordered = sidebarOrder(shown.map(([id]) => id), order).map((id) => shown.find(([page]) => page === id)!);
   return (
     <aside className="sidebar">
-      <div className="brand"><img src="/noctorium.png" alt="" /> NOCTORIUM</div>
-      {usePages().map(([id, label, Icon]) => (
-        <button key={id} className={cls('nav-item', route.page === id && 'active')} onClick={() => { closeNowPlaying(); go(id === 'home' ? '/' : `/${id}`); }}>
-          <Icon size={20} /> {label}
+      <div className="brand"><img src="/noctorium.png" alt="" /> <span>NOCTORIUM</span></div>
+      {ordered.map(([id, label, Icon]) => (
+        <button key={id} className={cls('nav-item', route.page === id && 'active')} title={label} onClick={() => { closeNowPlaying(); go(id === 'home' ? '/' : `/${id}`); }}>
+          <Icon size={20} /> <span>{label}</span>
         </button>
       ))}
       <div className="sidebar-heading">Playlists</div>
@@ -378,6 +381,8 @@ export function App() {
   const { nowPlaying, mini } = useUi();
   const route = useRoute();
   const skin = useSkin();
+  const custom = useCustomise();
+  useButtonSounds();
 
   if (connection === 'unauthorised') {
     return (
@@ -395,6 +400,7 @@ export function App() {
   return (
     <div className="app">
       <PagePicture />
+      {!skin && <MotionCanvas motion={motionNow(custom)} withBeat={custom.motionWithBeat} />}
       {skin && <WindowTitle />}
       <Sidebar />
       <main className="main">
@@ -411,6 +417,23 @@ export function App() {
       {YouTubeStage && <Suspense fallback={null}><YouTubeStage /></Suspense>}
     </div>
   );
+}
+
+/**
+ * A sound for a choice or a switch, and one as the page opens, with the pack chosen in Settings: one listener for the
+ * whole page, so every chip, card, sidebar page and switch sounds alike. A like and a song queued sound from send().
+ */
+function useButtonSounds() {
+  useEffect(() => {
+    if (customise().sounds.startup) playSound('STARTUP');
+    const click = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[role=switch]')) playSound('TOGGLE');
+      else if (target.closest('.chip, .choice-card, .nav-item, .tabbar button, .setting-tabs button')) playSound('CLICK');
+    };
+    document.addEventListener('click', click, true);
+    return () => document.removeEventListener('click', click, true);
+  }, []);
 }
 
 /** The picture at the top, and what it opens: the account, or its Stats, as in the apps. */

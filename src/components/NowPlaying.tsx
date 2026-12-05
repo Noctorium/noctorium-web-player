@@ -15,6 +15,17 @@ import { lyricsStyle } from '../pages/MoreSettings';
 import { PlaylistLayout } from './PlaylistLayout';
 import { VolumeButton } from './Volume';
 import { sung } from '../karaoke';
+import { useCustomise } from '../customise';
+import { MotionCanvas } from './Motion';
+
+/** Behind now playing: the blurred cover, or one that moves -- the visualiser, particles, a slow zoom, an aura. */
+function Backdrop({ big }: { big?: string }) {
+  const { backdrop } = useCustomise();
+  const cover = <div className={cls('backdrop', `backdrop-${backdrop.toLowerCase()}`)} style={{ backgroundImage: big ? `url("${big}")` : undefined }} />;
+  if (backdrop === 'VISUALISER') return <>{cover}<Visualiser className="np-backdrop-layer" /></>;
+  if (backdrop === 'PARTICLES') return <>{cover}<MotionCanvas motion="STARS" withBeat className="np-backdrop-layer" /></>;
+  return cover;
+}
 
 /** The line being sung, word by word: what has been sung in the accent. */
 function Sung({ text, count }: { text: string; count: number }) {
@@ -58,7 +69,7 @@ function SideBySide() {
   const upcoming = queue ? queue.tracks : [];
   return (
     <div className="now-playing">
-      <div className="backdrop" style={{ backgroundImage: big ? `url("${big}")` : undefined }} />
+      <Backdrop big={big} />
       <button className="round-button np-close" aria-label="Close" onClick={closeNowPlaying}><ChevronDown size={24} /></button>
       <div className="np-hero">
         {onYouTube

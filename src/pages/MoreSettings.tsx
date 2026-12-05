@@ -1,5 +1,7 @@
-import { useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowRight, Heart, Star, ThumbsUp } from '../icons';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Heart, Star, ThumbsUp } from '../icons';
+import { BACKDROPS, playSound, setCustomise, useCustomise } from '../customise';
+import { DENSITIES, FONTS, KEY_ACTIONS, MINI_SKINS, PAGE_MOTIONS, SOUND_PACKS, clash, fontFaces, fontFamily, keyLabel, keyName, keysInForce, movedPage, seasonFor, seasonUntil, sidebarOrder } from '../base/customise';
 import { live, send, usePart } from '../live';
 import { cls } from '../util';
 import { HOSTED } from '../mode';
@@ -284,4 +286,180 @@ export function lyricsStyle(look: LyricsLook): { className: string; style: CSSPr
     className: cls(`lh-${look.highlight}`, look.glow && 'lyrics-glow', look.alignment === 'CENTRE' && 'lyrics-centre', !look.dimOtherLines && 'lyrics-undimmed'),
     style: { ['--lyrics-size' as string]: size, ['--lyrics-gap' as string]: gap, fontFamily: font },
   };
+}
+
+// ------------------------------------------------------------------ 0.56: typeface, motion, density, seasons, and the rest
+
+/** Each typeface written in itself, so the choice is made by reading them. */
+export function FontSettings() {
+  const c = useCustomise();
+  useEffect(() => {
+    // Every built-in face, for the cards to be written in: from the player's own fonts/ folder, only while this is open.
+    const faces = document.createElement('style');
+    faces.textContent = FONTS.map(fontFaces).join('');
+    document.head.append(faces);
+    return () => faces.remove();
+  }, []);
+  return (
+    <Block setting="typeface" title="Typeface">
+      <div className="choice-cards" role="radiogroup">
+        {FONTS.map((f) => (
+          <button key={f.name} role="radio" aria-checked={c.font === f.name} className={cls('choice-card', c.font === f.name && 'on')} style={{ fontFamily: fontFamily(f) }} onClick={() => setCustomise({ font: f.name })}>
+            <strong>{f.title}</strong>
+            <span className="font-sample">Late night songs</span>
+            {f.description && <small>{f.description}</small>}
+          </button>
+        ))}
+      </div>
+      <p className="setting-note">All under the SIL Open Font License, served from this player itself.</p>
+    </Block>
+  );
+}
+
+export function MotionSettings() {
+  const c = useCustomise();
+  const now = new Date();
+  const season = seasonFor(now);
+  return (
+    <>
+      <Row setting="page-motion" title="Moving scenery" wide detail={PAGE_MOTIONS.find((m) => m.name === c.pageMotion)?.description}>
+        <Chips choices={pairs(PAGE_MOTIONS)} chosen={c.pageMotion} choose={(pageMotion) => setCustomise({ pageMotion })} />
+      </Row>
+      {c.pageMotion !== 'NONE' && (
+        <Row setting="motion-beat" title="Move with the beat" detail="It swells a little with the music, where this page can hear it.">
+          <Switch on={c.motionWithBeat} change={(motionWithBeat) => setCustomise({ motionWithBeat })} label="Move with the beat" />
+        </Row>
+      )}
+      <Row setting="seasons" title="Seasonal themes" detail={season ? `Now: ${season.title}, until ${seasonUntil(season, now)}.` : 'Snow in winter, orange and purple at Halloween; your own theme comes back after.'}>
+        <Switch on={c.seasons} change={(seasons) => setCustomise({ seasons })} label="Seasonal themes" />
+      </Row>
+    </>
+  );
+}
+
+export function DensitySettings() {
+  const c = useCustomise();
+  return (
+    <>
+      <Row setting="density" title="Density" wide detail={DENSITIES.find((d) => d.name === c.density)?.description}>
+        <Chips choices={pairs(DENSITIES)} chosen={c.density} choose={(density) => setCustomise({ density })} />
+      </Row>
+      <Row setting="queue-covers" title="Covers in the queue" detail="Each song in the queue with its cover. Off: a plain list.">
+        <Switch on={c.queueCovers} change={(queueCovers) => setCustomise({ queueCovers })} label="Covers in the queue" />
+      </Row>
+    </>
+  );
+}
+
+export function BackdropSettings() {
+  const c = useCustomise();
+  return (
+    <Row setting="np-backdrop" title="Behind now playing" wide detail={BACKDROPS.find((b) => b.name === c.backdrop)?.description}>
+      <Chips choices={BACKDROPS.map((b) => [b.name, b.title])} chosen={c.backdrop} choose={(backdrop) => setCustomise({ backdrop })} />
+    </Row>
+  );
+}
+
+export function MiniSkinSettings() {
+  const c = useCustomise();
+  return (
+    <Row setting="mini-skin" title="Mini player" wide detail={MINI_SKINS.find((s) => s.name === c.miniSkin)?.description}>
+      <Chips choices={pairs(MINI_SKINS)} chosen={c.miniSkin} choose={(miniSkin) => setCustomise({ miniSkin })} />
+    </Row>
+  );
+}
+
+/** The sidebar's pages in the listener's order, each with up and down, and how it stands. */
+export function SidebarSettings({ pages }: { pages: readonly (readonly [string, string, unknown])[] }) {
+  const c = useCustomise();
+  const ids = pages.map(([id]) => id);
+  const ordered = sidebarOrder(ids, c.sidebarOrder);
+  const title = (id: string) => pages.find(([p]) => p === id)?.[1] ?? id;
+  return (
+    <>
+      <Row setting="sidebar-order" title="Sidebar order" wide detail="The pages in the sidebar, in your own order.">
+        <div className="sidebar-order">
+          {ordered.map((id, i) => (
+            <div key={id} className="sidebar-order-row">
+              <span>{title(id)}</span>
+              <button className="round-button" aria-label={`Move ${title(id)} up`} disabled={i === 0} onClick={() => setCustomise({ sidebarOrder: movedPage(ids, c.sidebarOrder, id, -1) })}><ChevronUp size={16} /></button>
+              <button className="round-button" aria-label={`Move ${title(id)} down`} disabled={i === ordered.length - 1} onClick={() => setCustomise({ sidebarOrder: movedPage(ids, c.sidebarOrder, id, 1) })}><ChevronDown size={16} /></button>
+            </div>
+          ))}
+          {c.sidebarOrder.length > 0 && <button className="button small" onClick={() => setCustomise({ sidebarOrder: [] })}>Back to the usual order</button>}
+        </div>
+      </Row>
+      <Row setting="sidebar-icons" title="Narrow sidebar" detail="The sidebar as pictures only, with no names.">
+        <Switch on={c.iconsOnly} change={(iconsOnly) => setCustomise({ iconsOnly })} label="Narrow sidebar" />
+      </Row>
+      <Row setting="sidebar-right" title="On the right" detail="The sidebar down the right of the window.">
+        <Switch on={c.onRight} change={(onRight) => setCustomise({ onRight })} label="On the right" />
+      </Row>
+    </>
+  );
+}
+
+export function UiSoundSettings() {
+  const { sounds } = useCustomise();
+  const set = (change: Partial<typeof sounds>) => setCustomise({ sounds: { ...sounds, ...change } });
+  return (
+    <>
+      <Row setting="ui-sounds" title="Button sounds" wide detail={SOUND_PACKS.find((p) => p.name === sounds.pack)?.description}>
+        <Chips choices={pairs(SOUND_PACKS)} chosen={sounds.pack} choose={(pack) => { set({ pack }); playSound('CLICK', { ...sounds, pack }); }} />
+      </Row>
+      {sounds.pack !== 'NONE' && (
+        <>
+          <Row setting="ui-sounds-volume" title="Their volume" detail={`${sounds.volume}%`}>
+            <input className="bar" type="range" min={0} max={100} value={sounds.volume} aria-label="Button sounds volume"
+              onChange={(e) => set({ volume: Number(e.target.value) })} onPointerUp={() => playSound('LIKE')} />
+          </Row>
+          <Row setting="ui-sounds-startup" title="A sound as it opens" detail="A short one each time this page opens, once you have clicked on it.">
+            <Switch on={sounds.startup} change={(startup) => set({ startup })} label="A sound as it opens" />
+          </Row>
+        </>
+      )}
+    </>
+  );
+}
+
+/** The keys, as the desktop's Shortcuts page has them: click one, press the new keys; Esc to cancel, Backspace for none. */
+export function KeySettings() {
+  const { keys } = useCustomise();
+  const [choosing, setChoosing] = useState<string>();
+  const [said, setSaid] = useState<string>();
+  const inForce = keysInForce(keys);
+  const take = (action: string, key: string) => {
+    const other = clash(keys, action, key);
+    setCustomise({ keys: { ...keys, [action]: key, ...(other ? { [other.name]: '' } : {}) } });
+    setSaid(other ? `${keyLabel(key)} was ${other.title}'s; it has no key now.` : undefined);
+    setChoosing(undefined);
+  };
+  return (
+    <Block setting="keys" title="Keys">
+      <div className="key-list">
+        {KEY_ACTIONS.map((a) => (
+          <div key={a.name} className="key-row">
+            <span>{a.title}</span>
+            <button className={cls('key-cap', choosing === a.name && 'on')} data-key-capture={choosing === a.name ? '' : undefined}
+              onClick={() => { setChoosing(a.name); setSaid(undefined); }}
+              onKeyDown={(e) => {
+                if (choosing !== a.name) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+                if (e.key === 'Escape') setChoosing(undefined);
+                else if (e.key === 'Backspace') take(a.name, '');
+                else take(a.name, keyName(e));
+              }}
+              onBlur={() => choosing === a.name && setChoosing(undefined)}>
+              {choosing === a.name ? 'Press the keys…' : keyLabel(inForce[a.name])}
+            </button>
+          </div>
+        ))}
+      </div>
+      {said && <p className="setting-note">{said}</p>}
+      <p className="setting-note">Kept in this browser. Not while typing in a box.</p>
+      {Object.keys(keys).length > 0 && <button className="button small" onClick={() => setCustomise({ keys: {} })}>Reset all</button>}
+    </Block>
+  );
 }

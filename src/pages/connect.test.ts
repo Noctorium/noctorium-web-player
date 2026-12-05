@@ -8,10 +8,10 @@ import { entriesFor } from './settingsEntries';
  * people say when they want it off; and none of it in the hosted player, which has no Connect. Read from the
  * sources, as the settings' test reads them, since the pages need a browser and Noctorium behind them to be drawn.
  */
-const sources = import.meta.glob(['./Other.tsx', './Settings.tsx', '../App.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sources = import.meta.glob(['./Other.tsx', './Settings.tsx', '../sidebarPages.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const other = sources['./Other.tsx'];
 const settings = sources['./Settings.tsx'];
-const app = sources['../App.tsx'];
+const app = sources['../sidebarPages.ts'];
 const devices = other.slice(other.indexOf('export function DevicesPage('));
 
 describe('Noctorium Connect’s switch', () => {

@@ -18,6 +18,7 @@ import { inOrder } from '../base/more';
 import { go } from '../router';
 import type { Playback, Track } from '../types';
 import { HOSTED } from '../mode';
+import { useCustomise } from '../customise';
 import {
   BARS_HEIGHT, BARS_PITCH, BARS_WIDTH, BEAD_HEAD_RADIUS, BEAD_PITCH, BEAD_RADIUS, RULER_MAJOR_TICK, RULER_POINTER, RULER_TICK, SLIDER_GROOVE,
   SLIDER_HANDLE_RADIUS, CASSETTE_HUB, CASSETTE_REEL, barHeights, reelRadius, rulerTicks,
@@ -378,11 +379,16 @@ export function MiniButton() {
 /** The whole page while the mini player is on: the song, a way back, the seek bar, the controls and the volume. */
 export function MiniPlayer() {
   const playback = usePart('playback');
+  const { miniSkin } = useCustomise();
   const track = playback?.track;
+  const skin = miniSkin.toLowerCase();
+  // Square: the cover fills the window and the rest shows on hover. Cassette and turntable turn only while playing.
   return (
-    <div className="mini-player">
+    <div className={cls('mini-player', `mini-${skin}`, playback?.status === 'playing' && 'turning')} style={miniSkin === 'SQUARE' && track?.artworkUrl ? { backgroundImage: `url("${track.artworkUrl}")` } : undefined}>
       <div className="mini-top">
-        {track ? <Cover url={track.artworkUrl} className="" /> : <div className="cover" />}
+        {miniSkin === 'CASSETTE'
+          ? <div className="cassette" aria-hidden><i className="reel" /><span className="label ellipsis">{track?.title}</span><i className="reel" /></div>
+          : track ? <Cover url={track.artworkUrl} className="" /> : <div className="cover" />}
         <div className="words">
           <div className="title ellipsis">{track?.title ?? 'Nothing playing'}</div>
           <div className="artist ellipsis">{track?.artistLine}</div>
