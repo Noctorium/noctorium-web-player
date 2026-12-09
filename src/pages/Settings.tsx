@@ -690,6 +690,12 @@ function EngineSettings({ settings }: { settings: Settings }) {
           <option value="noctorium">Noctorium engine</option>
         </select>
       </Row>
+      <Row setting="noctorium-player" title="Player" detail="What plays songs on the computer. The standard player is mpv, as Noctorium has always used. The Noctorium player is its own, new and growing: no equaliser, volume booster, speed, crossfade or visualiser yet, and a song it cannot play yet plays on the standard one. Changes from the next song.">
+        <select className="select" value={settings.noctoriumPlayer ? 'noctorium' : 'standard'} onChange={(e) => send('noctoriumPlayer', { on: e.target.value === 'noctorium' })}>
+          <option value="standard">Standard player</option>
+          <option value="noctorium">Noctorium player</option>
+        </select>
+      </Row>
       <Row setting="song-cache" title="Keep songs as they play" detail="Once a song has loaded whole, the computer keeps it, so playing it again starts at once and works with no internet. With either engine; never radio. For songs the computer plays, not this browser.">
         <Switch on={settings.songCache ?? true} change={(on) => send('songCache', { on })} label="Keep songs as they play" />
       </Row>

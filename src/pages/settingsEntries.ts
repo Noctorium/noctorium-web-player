@@ -122,6 +122,7 @@ export const ENTRIES: Entry[] = [
   e('listening-sound', 'booster', 'Volume booster', 'Louder than full, from 100% to 1000%, behind a limiter.', ['louder', 'volume boost', 'boost', 'amplify', 'amplifier', 'loudness', 'gain', 'too quiet']),
   e('listening-sound', 'skip-non-music', 'Skip what is not the music in YouTube videos', 'Intros, outros, sponsor reads and talking, as SponsorBlock marks them.', ['sponsorblock', 'sponsor', 'intro', 'outro', 'skip talking'], 'web'),
   e('listening-engine', 'noctorium-engine', 'Engine', 'The original engine (yt-dlp) or Noctorium’s own, which finds songs faster.', ['engine', 'yt-dlp', 'faster', 'extractor', 'noctorium engine', 'default engine'], 'web'),
+  e('listening-engine', 'noctorium-player', 'Player', 'The standard player (mpv) or Noctorium’s own, which is new.', ['player', 'mpv', 'noctorium player', 'own player'], 'web'),
   e('listening-engine', 'song-cache', 'Keep songs as they play', 'Each song kept on the computer once loaded, to play again at once and offline.', ['cache', 'offline', 'keep', 'storage'], 'web'),
   e('listening-engine', 'song-cache-size', 'Song cache holds at most', 'The most the kept songs take before the oldest make room; or empty it.', ['cache size', 'storage', 'space', 'empty cache', 'clear cache'], 'web'),
   e('listening-engine', 'engine-hosted', 'Engine and song cache', 'Here YouTube plays in its own player, so the engine and the song cache are in the Noctorium apps.', ['engine', 'cache', 'offline'], 'hosted'),

@@ -429,6 +429,7 @@ export interface Settings {
   skipNonMusic: boolean;
   /** What finds songs is Noctorium's own engine, not the original. Only where Noctorium itself is the server. */
   noctoriumEngine?: boolean;
+  noctoriumPlayer?: boolean;
   /** The computer keeps each song once loaded; on by default. Only where Noctorium itself is the server. */
   songCache?: boolean;
   songCacheMb?: number;
