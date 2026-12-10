@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANALYSER_FFT_SIZE, BAND_CENTRES_HZ, BAND_COUNT, BAND_EDGES_HZ, FLOOR_DB, bandLevels, bandOf, blackmanPower, kindOf, level, meanSquareFromDecibels,
-  peakAndRms, settle,
+  peakAndRms, settle, spread, TILT_PER_BAND, VisualiserMotion,
 } from './visualiser';
 
 /** A plain DFT of [samples], bins 0 to N/2 − 1, as re/im pairs. Slow and exact, which is what a test wants. */
@@ -101,5 +101,31 @@ describe('the visualiser numbers', () => {
     expect(settle(0.2, 0.9, 16)).toBe(0.9);
     expect(settle(0.9, 0.2, 100)).toBeCloseTo(0.75, 5);
     expect(settle(0.3, 0.2, 1000)).toBe(0.2);
+  });
+});
+
+describe('the shared motion, as Base moves it', () => {
+  it('spreads the bands smoothly, through each one', () => {
+    const bands = [0.8, 0.6, 0.4, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5, 0];
+    const bars = spread(bands, 10);
+    expect(bars[0]).toBeCloseTo(0.8, 3);
+    expect(bars[1]).toBeCloseTo(0.6 + TILT_PER_BAND, 3);
+    expect(bars[9]).toBeCloseTo(0, 5);
+    expect(spread(bands, 48).every((b) => b >= 0 && b <= 1)).toBe(true);
+  });
+
+  it('eases up, falls under gravity, and holds the caps', () => {
+    const motion = new VisualiserMotion(4);
+    const loud = new Array(10).fill(0.9);
+    motion.step(loud, 1 / 60);
+    expect(motion.bars[0]).toBeGreaterThan(0.3);
+    expect(motion.bars[0]).toBeLessThan(0.9);
+    for (let i = 0; i < 30; i++) motion.step(loud, 1 / 60);
+    expect(motion.bars[0]).toBeCloseTo(0.9, 2);
+    motion.step([], 1 / 60);
+    const first = 0.9 - motion.bars[0];
+    motion.step([], 1 / 60);
+    expect(0.9 - motion.bars[0]).toBeGreaterThan(first * 2);
+    expect(motion.caps[0]).toBeGreaterThan(0.89);
   });
 });

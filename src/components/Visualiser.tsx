@@ -6,7 +6,7 @@ import { useReach } from '../reach';
 import { useLooks } from '../looks';
 import { shownWith, wants } from '../base/looks';
 import { drawSound } from '../base/drawSound';
-import { BAND_COUNT, FRAME_MS, settle } from '../base/visualiser';
+import { BAND_COUNT, FRAME_MS, VisualiserMotion, settle } from '../base/visualiser';
 import { cls } from '../util';
 
 /*
@@ -47,7 +47,8 @@ export function Visualiser({ className, style: chosen }: { className?: string; s
     if (!canvas || shown === 'OFF') return;
     const context = canvas.getContext('2d');
     if (!context) return;
-    const bars = new Array<number>(BAND_COUNT).fill(0);
+    const motion = new VisualiserMotion();
+    const bars = motion.bars;
     const peaks = [0, 0];
     const rms = [0, 0];
     const measuredBands = new Array<number>(BAND_COUNT).fill(0);
@@ -67,7 +68,7 @@ export function Visualiser({ className, style: chosen }: { className?: string; s
         lastRead = now;
         read();
       }
-      if (spectrum) for (let i = 0; i < BAND_COUNT; i++) bars[i] = settle(bars[i], measuredBands[i], elapsed);
+      if (spectrum) motion.step(measuredBands, elapsed / 1000, !matchMedia('(prefers-reduced-motion: reduce)').matches);
       else for (let i = 0; i < 2; i++) { peaks[i] = settle(peaks[i], measuredPeaks[i], elapsed); rms[i] = settle(rms[i], measuredRms[i], elapsed); }
       paint();
     };
@@ -106,16 +107,30 @@ export function Visualiser({ className, style: chosen }: { className?: string; s
       const peakColour = css.getPropertyValue('--vis-peak').trim() || colour;
       context.clearRect(0, 0, width, height);
       if (shown === 'BARS') {
-        const gap = Math.max(1, Math.round(2 * ratio));
-        const barWidth = (width - gap * (BAND_COUNT - 1)) / BAND_COUNT;
-        const floor = Math.max(1, Math.round(ratio));
-        for (let i = 0; i < BAND_COUNT; i++) {
-          const x = Math.round(i * (barWidth + gap));
-          const w = Math.round((i + 1) * (barWidth + gap) - gap) - x;
-          const h = Math.max(floor, Math.round(bars[i] * height));
-          context.fillStyle = h <= floor ? dim : colour;
-          context.fillRect(x, height - h, w, h);
+        // Thin rounded bars, a dot at rest, brighter as they rise, with a cap held over each: Base's look.
+        const pitch = width / bars.length;
+        const w = Math.max(1, pitch * 0.6);
+        const capHigh = Math.min(3 * ratio, Math.max(1.5 * ratio, w * 0.5));
+        const usable = Math.max(1, height - capHigh * 2.5);
+        for (let i = 0; i < bars.length; i++) {
+          const bar = Math.min(1, Math.max(0, bars[i]));
+          const x = i * pitch + (pitch - w) / 2;
+          const h = Math.max(w, usable * bar);
+          context.globalAlpha = bar <= 0.01 ? 1 : 0.55 + 0.45 * bar;
+          context.fillStyle = bar <= 0.01 ? dim : colour;
+          context.beginPath();
+          context.roundRect(x, height - h, w, h, w / 2);
+          context.fill();
+          const cap = Math.min(1, motion.caps[i]);
+          if (cap > bar + 0.02) {
+            context.globalAlpha = 0.85;
+            context.fillStyle = peakColour;
+            context.beginPath();
+            context.roundRect(x, height - usable * cap - capHigh * 2, w, capHigh, capHigh / 2);
+            context.fill();
+          }
         }
+        context.globalAlpha = 1;
       } else if (spectrum) {
         drawSound(context, shown, bars, width, height, ratio, colour, dim);
       } else {

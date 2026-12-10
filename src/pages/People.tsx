@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { send, usePart } from '../live';
 import { Cover, Spinner, Switch } from '../components/Common';
 import { cls } from '../util';
+import { go } from '../router';
 import { Row } from './Settings';
-import type { Person } from '../types';
+import type { Person, PersonTrack } from '../types';
 
 /*
  * People, on the account page: the username and whether the profile is public, and finding and following others. Two
@@ -51,10 +52,63 @@ export function PeopleSection() {
         </div>
       )}
       {people.error && <p className="account-error" role="alert">{people.error}</p>}
-      {people.opened && <PersonRow person={people.opened} opened />}
+      {people.opened && <><PersonRow person={people.opened} opened /><PersonListening person={people.opened} /></>}
       {people.loading ? <Spinner /> : people.found.map((p) => <PersonRow key={p.username} person={p} />)}
       {!people.loading && !people.found.length && !people.error && <p className="muted">{people.nobody}</p>}
     </section>
+  );
+}
+
+/** Search's Users: the people found, and the one opened, with what they are listening to. */
+export function UsersResults() {
+  const people = usePart('people');
+  if (!people) return null;
+  return (
+    <section style={{ marginTop: 14 }}>
+      {people.error && <p className="account-error" role="alert">{people.error}</p>}
+      {people.opened && <><PersonRow person={people.opened} opened /><PersonListening person={people.opened} /></>}
+      {people.loading ? <Spinner /> : people.found.map((p) => <PersonRow key={p.username} person={p} />)}
+      {!people.loading && !people.found.length && !people.error && <p className="muted">{people.nobody}</p>}
+    </section>
+  );
+}
+
+/** Plays here what they play: a search for it, as Everything. */
+function playHere(track: PersonTrack) {
+  void send('searchKind', { kind: 'MUSIC' });
+  go(`/search?q=${encodeURIComponent(`${track.artist} ${track.title}`.trim())}`);
+}
+
+/** What an opened profile's owner plays now and played last, where they let it be seen; asked again every 15 s. */
+function PersonListening({ person }: { person: Person }) {
+  const { username } = person;
+  useEffect(() => {
+    const again = setInterval(() => void send('personOpen', { username }), 15_000);
+    return () => clearInterval(again);
+  }, [username]);
+  if (person.visible === false) return null;
+  const plays = person.recentPlays;
+  if (plays == null) return <p className="muted">{person.name} keeps what they listen to to themselves.</p>;
+  const now = person.nowPlaying;
+  return (
+    <div className="person-listening">
+      <h3 className="legend">Now playing</h3>
+      {now ? (
+        <div className="setting">
+          <span style={{ width: 48, height: 48, flex: 'none' }}>{now.artworkUrl && <Cover url={now.artworkUrl} />}</span>
+          <span className="label"><strong>{now.title}</strong><small>{now.artist}</small></span>
+          <button className="button small" onClick={() => playHere(now)}>Play it here</button>
+        </div>
+      ) : <p className="muted">Nothing right now.</p>}
+      {plays.length > 0 && (
+        <>
+          <h3 className="legend">Recently played</h3>
+          <ul className="muted" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {plays.map((p, i) => <li key={i} className="ellipsis">{p.title} · {p.artist}</li>)}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 

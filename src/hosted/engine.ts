@@ -507,7 +507,7 @@ export class HostedEngine {
       case 'clearTikTok': this.tikTokId++; return this.store.part('tikTok', { at: 'idle' });
       case 'keepTikTokSound': throw new Problem('A sound nobody knows is kept by Noctorium on your computer or phone');
       case 'searchKind':
-        this.search = { ...this.search, kind: c.kind === 'PLAYLISTS' || c.kind === 'LYRICS' ? c.kind : 'MUSIC' };
+        this.search = { ...this.search, kind: c.kind === 'PLAYLISTS' || c.kind === 'LYRICS' || c.kind === 'USERS' ? c.kind : 'MUSIC' };
         return this.runSearch(this.search.query, true);
       case 'searchMode':
         this.search = { ...this.search, mode: c.mode as Search['mode'] };
@@ -1446,6 +1446,12 @@ export class HostedEngine {
   private async runSearch(query: string, again = false) {
     const typed = query.trim();
     if (!typed) return;
+    // People are found by the account service, and shown from `people`.
+    if (this.search.kind === 'USERS') {
+      this.search = { ...this.search, query: typed, loading: false, tracks: [], playlists: [], albums: [], artists: [] };
+      this.store.part('search', this.search);
+      return this.account.people.search(typed);
+    }
     // A TikTok link is not searched: its song is found and put in "From TikTok".
     const tikTokLink = findTikTok(typed);
     if (tikTokLink) {

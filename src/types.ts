@@ -120,7 +120,7 @@ export interface Search {
   searchBang?: string;
   activeSearchMode?: Search['mode'];
   /** What the search looks for: everything (MUSIC), or only PLAYLISTS. */
-  kind?: 'MUSIC' | 'RADIO' | 'ARTISTS' | 'PLAYLISTS' | 'LYRICS';
+  kind?: 'MUSIC' | 'RADIO' | 'ARTISTS' | 'PLAYLISTS' | 'LYRICS' | 'USERS';
 }
 
 /** A row of an artist's page: Albums, Singles & EPs, Playlists, as the service has them. */
@@ -573,7 +573,13 @@ export interface NoctoriumAccount { signedIn: boolean; name?: string; email?: st
   username?: string; private?: boolean; friends?: number; followers?: number; following?: number }
 
 /** Somebody on Noctorium, in words; see People.kt in Noctorium-Base. */
-export interface Person { username: string; name: string; avatar?: string; following: boolean; followsYou: boolean; friends: boolean; line: string; followLabel: string; about: string }
+/** A song somebody is playing, and one they played; null where it may not be seen. */
+export interface PersonTrack { title: string; artist: string; album?: string | null; artworkUrl?: string | null; url?: string | null; provider?: string | null }
+export interface PersonPlay { title: string; artist: string; provider?: string; playedAt?: string }
+export interface Person {
+  username: string; name: string; avatar?: string; following: boolean; followsYou: boolean; friends: boolean; line: string; followLabel: string; about: string;
+  visible?: boolean; nowPlaying?: PersonTrack | null; recentPlays?: PersonPlay[] | null;
+}
 export interface People { query: string; list: 'friends' | 'followers' | 'following'; searching: boolean; found: Person[]; opened?: Person; loading: boolean; nobody: string; error?: string }
 
 export interface State {

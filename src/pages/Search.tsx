@@ -1,3 +1,4 @@
+import { UsersResults } from './People';
 import { useEffect, useState } from 'react';
 import { Play, Search as SearchIcon, User } from '../icons';
 import { send, usePart } from '../live';
@@ -10,7 +11,6 @@ import type { Playlist as PlaylistState, Search as SearchState } from '../types'
 import { HOSTED } from '../mode';
 import { openArtist } from '../artists';
 import { parse as parseBangs } from '../base/searchBangs';
-import { SongFindButton } from '../components/SongFind';
 import { findTikTok, FROM_TIKTOK } from '../songFind';
 
 /**
@@ -68,6 +68,7 @@ const modes: [SearchState['mode'], string][] = HOSTED
 export function Search() {
   const route = useRoute();
   const search = usePart('search');
+  const account = usePart('account');
   const query = route.query.get('q') ?? '';
 
   useEffect(() => {
@@ -80,10 +81,7 @@ export function Search() {
   const activeName = modes.find(([mode]) => mode === active)?.[1] ?? (active === 'HYBRID' ? 'All' : providerName[active as keyof typeof providerName] ?? active);
   if (!query) {
     return (
-      <>
-        <div className="chips" style={{ marginTop: 14 }}><SongFindButton /></div>
-        <Empty icon={<SearchIcon size={44} />} title="Find something to play">{HOSTED ? 'Both services at once — or paste a link from either.' : 'Every service at once — or paste a link from any of them.'}</Empty>
-      </>
+      <Empty icon={<SearchIcon size={44} />} title="Find something to play">{HOSTED ? 'Both services at once — or paste a link from either.' : 'Every service at once — or paste a link from any of them.'}</Empty>
     );
   }
   if (findTikTok(query)) return <TikTokCard query={query} />;
@@ -110,12 +108,20 @@ export function Search() {
   const kind = search?.kind ?? 'MUSIC';
   const kinds = (
     <div className="chips kind-chips" style={{ marginTop: 14 }}>
-      {([['MUSIC', 'Everything'], ['PLAYLISTS', 'Playlists'], ['LYRICS', 'Lyrics']] as const).map(([name, label]) => (
+      {/* Users: people on Noctorium, which needs an account with people. */}
+      {([['MUSIC', 'Everything'], ['PLAYLISTS', 'Playlists'], ['LYRICS', 'Lyrics'], ...(account?.username ? [['USERS', 'Users']] as const : [])] as const).map(([name, label]) => (
         <button key={name} className={cls('chip', kind === name && 'on')} onClick={() => send('searchKind', { kind: name })}>{label}</button>
       ))}
-      <SongFindButton />
     </div>
   );
+  if (kind === 'USERS') {
+    return (
+      <>
+        {kinds}
+        <UsersResults />
+      </>
+    );
+  }
   if (kind === 'PLAYLISTS') {
     return (
       <>

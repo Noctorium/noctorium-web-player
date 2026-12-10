@@ -129,3 +129,72 @@ export function settle(shown: number, measured: number, elapsedMs: number): numb
   if (measured >= shown) return measured;
   return Math.max(measured, shown - (FALL_PER_SECOND * elapsedMs) / 1000);
 }
+
+/** Base's VisualiserMotion, ported: many bars spread from the ten bands, eased up, falling under gravity, caps held. */
+export const DEFAULT_BARS = 48;
+export const RISE_PER_SECOND = 38;
+export const GRAVITY = 7;
+export const CAP_HOLD_SECONDS = 0.45;
+export const CAP_GRAVITY = 2.2;
+/** The treble's lift: 3 dB an octave band, as music is that much quieter the higher it goes. */
+export const TILT_PER_BAND = 3 / -FLOOR_DB;
+
+/** The measured [bands] as [count] heights: a Catmull-Rom curve through them, the treble lifted by TILT_PER_BAND. */
+export function spread(bands: readonly number[], count: number): number[] {
+  const out = new Array<number>(count).fill(0);
+  if (!bands.length || count <= 0) return out;
+  const tilted = bands.map((b, i) => (b <= 0 ? 0 : Math.min(1, Math.max(0, b + TILT_PER_BAND * i))));
+  if (tilted.length === 1 || count === 1) return out.fill(tilted.reduce((a, b) => a + b, 0) / tilted.length);
+  const last = tilted.length - 1;
+  const at = (i: number) => tilted[Math.min(last, Math.max(0, i))];
+  for (let j = 0; j < count; j++) {
+    const x = (j * last) / (count - 1);
+    const i = Math.min(last - 1, Math.floor(x));
+    const t = x - i;
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const y = 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+    out[j] = Math.min(1, Math.max(0, y));
+  }
+  return out;
+}
+
+export class VisualiserMotion {
+  readonly bars: number[];
+  readonly caps: number[];
+  private readonly falling: number[];
+  private readonly capFalling: number[];
+  private readonly capHeld: number[];
+
+  constructor(readonly count = DEFAULT_BARS) {
+    this.bars = new Array(count).fill(0);
+    this.caps = new Array(count).fill(0);
+    this.falling = new Array(count).fill(0);
+    this.capFalling = new Array(count).fill(0);
+    this.capHeld = new Array(count).fill(0);
+  }
+
+  /** Moves on by [seconds] towards [bands]; without [moving] everything stands where they say. */
+  step(bands: readonly number[], seconds: number, moving = true) {
+    const wanted = spread(bands, this.count);
+    const dt = Math.min(0.1, Math.max(0, seconds));
+    const rise = 1 - Math.exp(-RISE_PER_SECOND * dt);
+    for (let i = 0; i < this.count; i++) {
+      if (!moving || wanted[i] >= this.bars[i]) {
+        this.falling[i] = 0;
+        this.bars[i] = moving ? this.bars[i] + (wanted[i] - this.bars[i]) * rise : wanted[i];
+      } else {
+        this.falling[i] += GRAVITY * dt;
+        this.bars[i] = Math.max(wanted[i], this.bars[i] - this.falling[i] * dt);
+      }
+      if (!moving || this.bars[i] >= this.caps[i]) {
+        this.caps[i] = this.bars[i];
+        this.capHeld[i] = 0;
+        this.capFalling[i] = 0;
+      } else if (this.capHeld[i] < CAP_HOLD_SECONDS) this.capHeld[i] += dt;
+      else {
+        this.capFalling[i] += CAP_GRAVITY * dt;
+        this.caps[i] = Math.max(this.bars[i], this.caps[i] - this.capFalling[i] * dt);
+      }
+    }
+  }
+}

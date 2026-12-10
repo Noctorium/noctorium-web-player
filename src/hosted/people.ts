@@ -1,4 +1,4 @@
-import type { People, Person } from '../types';
+import type { People, Person, PersonPlay, PersonTrack } from '../types';
 
 /*
  * Finding and following people, in the hosted player, which asks the account service itself. Noctorium does the same in
@@ -9,11 +9,13 @@ import type { People, Person } from '../types';
 export interface Said {
   username: string; name: string; avatarUrl?: string | null; private: boolean; following: boolean; followsYou: boolean; friends: boolean;
   visible?: boolean; followers?: number | null; followed?: number | null;
+  nowPlaying?: PersonTrack | null; recentPlays?: PersonPlay[] | null;
 }
 
 export function shown(p: Said): Person {
   return {
     username: p.username, name: p.name, avatar: p.avatarUrl ?? undefined, following: p.following, followsYou: p.followsYou, friends: p.friends,
+    visible: p.visible, nowPlaying: p.nowPlaying ?? null, recentPlays: p.recentPlays ?? null,
     line: `@${p.username}${p.friends ? ' · Friends' : p.followsYou ? ' · Follows you' : p.private ? ' · Private' : ''}`,
     followLabel: p.following ? 'Following' : p.followsYou ? 'Follow back' : 'Follow',
     about: p.visible === false ? 'This account is private. Follow each other to be friends and see the rest.'
