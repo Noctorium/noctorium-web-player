@@ -72,6 +72,15 @@ export const SERVICE_BADGE_STYLES: Choice[] = [
   { name: 'LETTERS', title: 'Letters', description: 'The service’s short name, YTM, SC or SP, as the badges always had it.' },
 ];
 
+/** Noctorium's own icon, as Base's AppIconStyle: the new drawing unless asked. */
+export const APP_ICON_STYLES: Choice[] = [
+  { name: 'NEW', title: 'New', description: 'The purple drawing with the headphones.' },
+  { name: 'CLASSIC', title: 'Classic', description: 'The winged picture Noctorium had before.' },
+];
+
+/** The picture for [style]: the page's own copy of each icon. */
+export const appIconSrc = (style: string | undefined) => (style === 'CLASSIC' ? '/noctorium-classic.png' : '/noctorium.png');
+
 /** How Home is laid out, as Base's HomeLayout. */
 export const HOME_LAYOUTS: Choice[] = [
   { name: 'CLASSIC', title: 'Classic', description: 'The greeting, then your pinned songs, what you played last and each service’s rows of cards.' },

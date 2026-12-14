@@ -21,7 +21,7 @@ import { Visualiser } from '../components/Visualiser';
 import { BarPreview, LayoutPreview } from '../components/LookPreviews';
 import { setLook, useLooks } from '../looks';
 import { ICON_SET_NAMES } from '../icons';
-import { HOME_LAYOUTS, HOME_PLAYS, ICON_SETS, NOW_PLAYING_LAYOUTS, PLAYER_BARS, QUEUE_COLUMNS, SERVICE_BADGE_STYLES, VISUALISER_STYLES, normalisedColumns } from '../base/looks';
+import { HOME_LAYOUTS, HOME_PLAYS, ICON_SETS, NOW_PLAYING_LAYOUTS, PLAYER_BARS, QUEUE_COLUMNS, SERVICE_BADGE_STYLES, VISUALISER_STYLES, normalisedColumns, APP_ICON_STYLES, appIconSrc } from '../base/looks';
 import { ALL as BANGS, bangFor, type SearchMode } from '../base/searchBangs';
 import { CROSSFADE_CHOICES } from '../base/crossfade';
 import { RADIO_MIXES } from '../radio';
@@ -525,6 +525,15 @@ function PlayerSettings({ settings }: { settings: Settings }) {
           extra={(c) => <span className="badge-sample" aria-hidden>{badgeSamples.map((p) => <Badge key={p} provider={p} style={c.name} />)}</span>}
         />
         <p className="setting-note">The badge on a cover or in a list that says which service a song is from. The marks are Simple Icons’ (CC0), and each is its service’s trademark, there only to say which service that is.</p>
+      </Block>
+      <Block setting="app-icon" title="App icon">
+        <Cards
+          choices={settings.appIconStyles?.length ? settings.appIconStyles : APP_ICON_STYLES}
+          chosen={looks.appIconStyle}
+          choose={(name) => setLook('appIconStyle', name)}
+          extra={(c) => <img className="app-icon-sample" src={appIconSrc(c.name)} alt="" />}
+        />
+        <p className="setting-note">Noctorium’s own icon: this tab’s, and the window’s in the desktop shells.</p>
       </Block>
     </>
   );

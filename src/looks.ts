@@ -26,12 +26,14 @@ export interface Looks {
   iconSet: string;
   /** Base's ServiceBadgeStyle: MARKS, each service's own, or LETTERS, as the badges were. */
   serviceBadgeStyle: string;
+  /** Base's AppIconStyle: NEW, the purple drawing, or CLASSIC, the winged one. */
+  appIconStyle: string;
 }
 
 const KEY = 'noctorium:looks';
 const DEFAULTS: Looks = {
   playerBar: 'CENTERED', nowPlaying: 'SIDE_BY_SIDE', stopButton: false, visualiser: 'BARS', queueColumns: DEFAULT_QUEUE_COLUMNS,
-  statusBar: true, iconSet: 'STANDARD', serviceBadgeStyle: 'MARKS',
+  statusBar: true, iconSet: 'STANDARD', serviceBadgeStyle: 'MARKS', appIconStyle: 'NEW',
 };
 
 function read(): Looks {
@@ -53,6 +55,7 @@ const kept: Partial<Record<keyof Looks, (value: any) => [string, Record<string, 
   statusBar: (on: boolean) => ['statusBar', { on }],
   iconSet: (name: string) => ['iconSet', { name }],
   serviceBadgeStyle: (name: string) => ['serviceBadgeStyle', { name }],
+  appIconStyle: (name: string) => ['appIconStyle', { name }],
 };
 
 /** Every choice, as it stands: Noctorium's where it sends it, this browser's otherwise. */
@@ -66,6 +69,7 @@ export function useLooks(): Looks {
     statusBar: settings?.statusBar ?? mine.statusBar,
     iconSet: settings?.iconSet ?? mine.iconSet,
     serviceBadgeStyle: settings?.serviceBadgeStyle ?? mine.serviceBadgeStyle,
+    appIconStyle: settings?.appIconStyle ?? mine.appIconStyle,
   };
 }
 

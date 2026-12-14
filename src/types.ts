@@ -537,6 +537,9 @@ export interface Settings {
    */
   serviceBadgeStyle?: string;
   serviceBadgeStyles?: Choice[];
+  /** Noctorium's own icon, by AppIconStyle's name: NEW or CLASSIC; and the choices. */
+  appIconStyle?: string;
+  appIconStyles?: Choice[];
 }
 
 export interface Download { track: Track; bytes: number; at: number }

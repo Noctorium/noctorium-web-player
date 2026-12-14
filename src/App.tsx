@@ -8,6 +8,8 @@ import { go, useRoute } from './router';
 import { cls } from './util';
 import { Badge, Layers } from './components/Common';
 import { setServiceBadgeStyle } from './components/Badge';
+import { NoctoriumMark } from './components/Mark';
+import { appIconSrc } from './base/looks';
 import { MediaSession, MiniPlayer, PlayerBar } from './components/Player';
 import { NowPlaying } from './components/NowPlaying';
 import { skinOf, useSkin, WindowTitle } from './components/Skin';
@@ -116,6 +118,14 @@ function useTheme() {
     setIconSet(looks.iconSet);
     setServiceBadgeStyle(looks.serviceBadgeStyle);
   }, [looks.playerBar, looks.iconSet, looks.serviceBadgeStyle]);
+  // Noctorium's own icon: the tab's, the skins' title bars' (through --noctorium-mark), and the window's when a shell
+  // around this page (Electron, Tauri, GTK, WinUI) offers a way to change it.
+  useLayoutEffect(() => {
+    const src = appIconSrc(looks.appIconStyle);
+    document.documentElement.style.setProperty('--noctorium-mark', `url('${src}')`);
+    document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => { link.href = src; });
+    (window as { noctoriumShell?: { setIcon?: (style: string) => void } }).noctoriumShell?.setIcon?.(looks.appIconStyle);
+  }, [looks.appIconStyle]);
   const { buttonShape } = useMore();
   useLayoutEffect(() => { document.documentElement.dataset.buttons = buttonShape.toLowerCase(); }, [buttonShape]);
   // Whether this device is dark, for a theme that turns with it: told to whatever keeps the settings, now and as it changes.
@@ -176,7 +186,7 @@ function Sidebar() {
   const ordered = sidebarOrder(shown.map(([id]) => id), order).map((id) => shown.find(([page]) => page === id)!);
   return (
     <aside className="sidebar">
-      <div className="brand"><img src="/noctorium.png" alt="" /> <span>NOCTORIUM</span></div>
+      <div className="brand"><NoctoriumMark /> <span>NOCTORIUM</span></div>
       {ordered.map(([id, label, Icon]) => (
         <button key={id} className={cls('nav-item', route.page === id && 'active')} title={label} onClick={() => { closeNowPlaying(); go(id === 'home' ? '/' : `/${id}`); }}>
           <Icon size={20} /> <span>{label}</span>
@@ -351,7 +361,7 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
   return (
     <div className="gate">
       <div>
-        <img src="/noctorium.png" alt="" />
+        <NoctoriumMark />
         <h1>{title}</h1>
         <p>{children}</p>
       </div>

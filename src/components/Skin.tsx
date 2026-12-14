@@ -1,3 +1,4 @@
+import { NoctoriumMark } from './Mark';
 import { useEffect, useState, type MouseEvent, type ReactElement } from 'react';
 import { Check, Disc3, Download, Home, Library, ListMusic, Mic2, MonitorSpeaker, Music2, Search, Settings } from '../icons';
 import { send, usePart } from '../live';
@@ -34,7 +35,7 @@ export function WindowTitle() {
   const track = usePart('playback')?.track;
   return (
     <div className="window-title" aria-hidden>
-      <img src="/noctorium.png" alt="" />
+      <NoctoriumMark />
       <span className="ellipsis">{track ? `${track.title} - Noctorium` : 'Noctorium'}</span>
       <span className="captions"><i className="minimise" /><i className="maximise" /><i className="close" /></span>
     </div>
@@ -51,7 +52,7 @@ function StartMenu() {
   ].slice(0, 8);
   return (
     <div className="start-menu">
-      <div className="start-banner"><img src="/noctorium.png" alt="" /><span>Noctorium</span></div>
+      <div className="start-banner"><NoctoriumMark /><span>Noctorium</span></div>
       <div className="start-columns">
         <div className="start-main">
           <button onClick={() => openNowPlaying('queue')}><Music2 size={22} /> Now playing</button>
@@ -89,7 +90,7 @@ export function StartButton() {
   };
   return (
     <button className={cls('start-button', open && 'open')} aria-haspopup="menu" aria-expanded={open} onClick={start}>
-      <img src="/noctorium.png" alt="" /><span>Noctorium</span>
+      <NoctoriumMark /><span>Noctorium</span>
     </button>
   );
 }

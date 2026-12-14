@@ -726,7 +726,7 @@
   right: 3px;
   height: 18px;
   padding: 0 4px 0 22px;
-  background: url('/noctorium.png') no-repeat 3px 1px / 16px 16px, var(--w-title);
+  background: var(--noctorium-mark, url('/noctorium.png')) no-repeat 3px 1px / 16px 16px, var(--w-title);
   color: var(--w-title-text);
   font-weight: bold;
   line-height: 18px;
@@ -1404,7 +1404,7 @@
   height: var(--titlebar);
   padding: 0 34px 0 30px;
   border-radius: 8px 8px 0 0;
-  background: url('/noctorium.png') no-repeat 8px 7px / 16px 16px, var(--x-title);
+  background: var(--noctorium-mark, url('/noctorium.png')) no-repeat 8px 7px / 16px 16px, var(--x-title);
   color: #fff;
   font: bold 13px/30px 'Trebuchet MS', Tahoma, sans-serif;
   text-shadow: 1px 1px #0f1089;

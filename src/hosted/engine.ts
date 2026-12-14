@@ -10,7 +10,7 @@ import { sound } from '../sound';
 import * as VolumeBoost from '../base/volumeBoost';
 import { parse as parseBangs } from '../base/searchBangs';
 import { describe as describeFormat, queueDurationMs, type StreamFormat } from '../base/streamFormat';
-import { DEFAULT_QUEUE_COLUMNS, HOME_LAYOUTS, HOME_PLAYS, ICON_SETS, normalisedColumns, QUEUE_COLUMNS, SERVICE_BADGE_STYLES, VISUALISER_STYLES } from '../base/looks';
+import { DEFAULT_QUEUE_COLUMNS, HOME_LAYOUTS, HOME_PLAYS, ICON_SETS, normalisedColumns, QUEUE_COLUMNS, SERVICE_BADGE_STYLES, VISUALISER_STYLES, APP_ICON_STYLES } from '../base/looks';
 import { version } from '../../package.json';
 import { ask } from './api';
 import { choose, findLyrics } from './lyrics';
@@ -79,6 +79,8 @@ interface Prefs {
   taste?: { artists: string[]; moods: string[] };
   /** The services' badges with their marks, or with their letters, as Base's ServiceBadgeStyle. */
   serviceBadgeStyle: string;
+  /** Noctorium's own icon, as Base's AppIconStyle; the new one when not chosen. */
+  appIconStyle?: string;
   /** Where Settings is: beside the picture at the top, or among the pages. */
   settingsButton?: 'home' | 'toolbar';
   /** What came with 0.50: see hosted/more.ts. */
@@ -312,6 +314,7 @@ export class HostedEngine {
       setupDone: p.setupDone !== false,
       taste: p.taste ?? { artists: [], moods: [] },
       serviceBadgeStyle: p.serviceBadgeStyle, serviceBadgeStyles: SERVICE_BADGE_STYLES,
+      appIconStyle: p.appIconStyle ?? 'NEW', appIconStyles: APP_ICON_STYLES,
       settingsButton: p.settingsButton ?? 'home',
       more: moreOf(p.more),
     };
@@ -460,6 +463,7 @@ export class HostedEngine {
         return;
       }
       case 'serviceBadgeStyle': return this.choose('serviceBadgeStyle', c.name, SERVICE_BADGE_STYLES, 'No such badges');
+      case 'appIconStyle': return this.choose('appIconStyle', c.name, APP_ICON_STYLES, 'No such icon');
       case 'statusBar': this.prefs.statusBar = !!c.on; this.savePrefs(); return this.emitSettings();
       case 'queueColumns':
         if (!Array.isArray(c.columns)) throw new Problem('No such columns');
@@ -695,7 +699,7 @@ export class HostedEngine {
     }
   }
 
-  private choose(pref: 'visualiser' | 'iconSet' | 'homePlay' | 'homeLayout' | 'serviceBadgeStyle', name: unknown, choices: { name: string }[], refusal: string) {
+  private choose(pref: 'visualiser' | 'iconSet' | 'homePlay' | 'homeLayout' | 'serviceBadgeStyle' | 'appIconStyle', name: unknown, choices: { name: string }[], refusal: string) {
     if (!choices.some((choice) => choice.name === name)) throw new Problem(refusal);
     this.prefs[pref] = String(name);
     this.savePrefs();
