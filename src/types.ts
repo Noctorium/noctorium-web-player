@@ -155,6 +155,8 @@ export interface Library {
   enriching: boolean;
   /** The artist whose page is open. */
   artist?: ArtistPage;
+  /** Pinned playlists' keys, in pin order: `local:<id>` for one's own, a service playlist's `key`. */
+  pinned?: string[];
 }
 
 export interface Channel { pageId: string; name: string; authUser: number; photoUrl?: string; handle?: string; selected: boolean }

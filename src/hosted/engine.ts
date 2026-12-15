@@ -4,7 +4,7 @@ import type {
 } from '../types';
 import { audio } from '../audio';
 import { go } from '../router';
-import { likeKey } from '../util';
+import { libraryOrder, likeKey } from '../util';
 import { seekBarStyles } from '../seekbar';
 import { sound } from '../sound';
 import * as VolumeBoost from '../base/volumeBoost';
@@ -43,6 +43,10 @@ export interface Store {
 }
 
 interface Prefs {
+  /** When each playlist was last played from, by `local:<id>` or a service playlist's key: the Library puts the latest first. */
+  playedAt?: Record<string, number>;
+  /** Playlists pinned to the top of the Library, by the same keys, in pin order. */
+  pinnedPlaylists?: string[];
   /** A music link pasted into the search box plays at once, with no Enter. Off unless switched on. */
   playLinksFromSearch?: boolean;
   theme: string;
@@ -357,8 +361,14 @@ export class HostedEngine {
   }
 
   private emitLibrary() {
+    const pinned = this.prefs.pinnedPlaylists ?? [];
+    const played = this.prefs.playedAt ?? {};
+    const own = this.playlists.map((p) => (p.smart ? { ...p, tracks: this.smartNow[p.id] ?? [] } : p));
     const library: Library = {
-      playlists: this.saved, local: [this.likedList(), ...this.playlists.map((p) => (p.smart ? { ...p, tracks: this.smartNow[p.id] ?? [] } : p))], loading: false, loaded: true, needsSoundCloudUsername: false,
+      // Pinned first, then the latest played; the browser's own liked songs always head its playlists.
+      playlists: libraryOrder(this.saved, pinned, played, (p) => p.key),
+      local: [this.likedList(), ...libraryOrder(own, pinned, played, (p) => `local:${p.id}`)],
+      pinned, loading: false, loaded: true, needsSoundCloudUsername: false,
       open: this.open, openLoading: this.openLoading, openError: this.openError, enriching: false,
       artist: this.open ? this.artistShown.get(this.open.key) : undefined,
     };
@@ -384,6 +394,14 @@ export class HostedEngine {
 
   private savePrefs() {
     save('prefs', this.prefs);
+  }
+
+  /** Moves a playlist up the Library: played just now. The 200 latest are kept. */
+  private markPlayed(key: string) {
+    const played = Object.entries({ ...this.prefs.playedAt, [key]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, 200);
+    this.prefs = { ...this.prefs, playedAt: Object.fromEntries(played) };
+    this.savePrefs();
+    this.emitLibrary();
   }
 
   // ------------------------------------------------------------ commands
@@ -476,6 +494,7 @@ export class HostedEngine {
       case 'playLocal': {
         const list = this.local(String(c.id));
         if (!list?.tracks.length) throw new Problem('Nothing in it yet');
+        this.markPlayed(`local:${list.id}`);
         return this.playFrom(c.shuffle ? shuffled(list.tracks) : list.tracks, list.tracks.find((t) => t.key === c.startAt), `LOCAL:${list.id}`);
       }
       case 'jump': return this.playIndex(Number(c.index));
@@ -491,6 +510,13 @@ export class HostedEngine {
         return this.emitLibrary();
       }
       case 'refreshLibrary': return this.emitLibrary();
+      case 'togglePin': {
+        const key = String(c.key ?? '');
+        const pins = this.prefs.pinnedPlaylists ?? [];
+        this.prefs = { ...this.prefs, pinnedPlaylists: pins.includes(key) ? pins.filter((k) => k !== key) : [...pins, key] };
+        this.savePrefs();
+        return this.emitLibrary();
+      }
       case 'createSmart': {
         const title = String(c.title ?? '').trim();
         if (!title) throw new Problem('A playlist needs a name');
@@ -1390,6 +1416,7 @@ export class HostedEngine {
     const playlist = this.open?.key === key && this.open.tracks?.length ? this.open : await this.fetchPlaylist(key);
     const tracks = playlist.tracks ?? [];
     if (!tracks.length) throw new Problem('Nothing in it can be played');
+    this.markPlayed(key);
     if (shuffle && !this.queue.shuffle) this.queue = { ...this.queue, shuffle: true };
     return this.playFrom(tracks, tracks.find((t) => t.key === startAt) ?? (shuffle ? tracks[Math.floor(Math.random() * tracks.length)] : undefined), `PLAYLIST:${key}`);
   }

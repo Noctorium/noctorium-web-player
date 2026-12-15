@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Play } from '../icons';
+import { Pin, Play } from '../icons';
 import type { LocalPlaylist, Playlist, Track } from '../types';
 import { send } from '../live';
 import { go } from '../router';
@@ -38,7 +38,17 @@ export function TrackCard({ track, list, origin }: { track: Track; list: Track[]
   );
 }
 
-export function PlaylistCard({ playlist }: { playlist: Playlist }) {
+/** Pins a playlist to the top of the Library, or unpins it; on the cover, shown on hover and always while pinned. */
+function PinToggle({ pinKey, pinned }: { pinKey: string; pinned: boolean }) {
+  return (
+    <button className={`pin-toggle ${pinned ? 'on' : ''}`} aria-label={pinned ? 'Unpin' : 'Pin to the top'} title={pinned ? 'Unpin' : 'Pin to the top'}
+      onClick={(e) => { e.stopPropagation(); send('togglePin', { key: pinKey }); }}>
+      <Pin size={16} fill={pinned ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+export function PlaylistCard({ playlist, pinned }: { playlist: Playlist; pinned?: boolean }) {
   const open = () => { send('openPlaylist', { key: playlist.key }); go(`/playlist/${encodeURIComponent(playlist.key)}`); };
   // An artist opens as what they put out: round like an artist, and saying so -- with where they are, on
   // Bandcamp; Spotify gives "Artist" as the owner itself.
@@ -53,6 +63,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
           onClick={(e) => { e.stopPropagation(); send('playPlaylist', { key: playlist.key }); }}>
           <Play size={20} fill="currentColor" />
         </button>
+        {pinned !== undefined && <PinToggle pinKey={playlist.key} pinned={pinned} />}
       </Cover>
       <div className="card-title ellipsis">{playlist.title}</div>
       <div className="card-sub ellipsis" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -63,11 +74,13 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
   );
 }
 
-export function LocalCard({ playlist }: { playlist: LocalPlaylist }) {
+export function LocalCard({ playlist, pinned }: { playlist: LocalPlaylist; pinned?: boolean }) {
   const open = () => { send('openLocal', { id: playlist.id }); go(`/local/${encodeURIComponent(playlist.id)}`); };
   return (
     <div className="card" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
-      <Cover url={bigArtwork(playlist.artworkUrl, 352)} />
+      <Cover url={bigArtwork(playlist.artworkUrl, 352)}>
+        {pinned !== undefined && <PinToggle pinKey={`local:${playlist.id}`} pinned={pinned} />}
+      </Cover>
       <div className="card-title ellipsis">{playlist.title}</div>
       <div className="card-sub ellipsis" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         {!HOSTED && <Badge provider="LOCAL" />} {playlist.smart ? 'Smart playlist' : plural(playlist.tracks.length, 'track')}

@@ -157,3 +157,12 @@ export function isLikedCollection(p: { provider: string; id: string }): boolean 
     default: return false;
   }
 }
+
+/** The Library's order: pinned first, in pin order; then by when last played, the latest first; the rest as they came. */
+export function libraryOrder<T>(items: T[], pinned: string[], played: Record<string, number>, key: (item: T) => string): T[] {
+  const pin = (item: T) => { const at = pinned.indexOf(key(item)); return at < 0 ? Infinity : at; };
+  return items
+    .map((item, at) => ({ item, at }))
+    .sort((a, b) => pin(a.item) - pin(b.item) || (played[key(b.item)] ?? 0) - (played[key(a.item)] ?? 0) || a.at - b.at)
+    .map(({ item }) => item);
+}

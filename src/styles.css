@@ -384,6 +384,25 @@ h2.shelf-title { font-size: 21px; letter-spacing: -0.01em; margin: 34px 0 4px; f
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cover .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); }
 
+.cover .pin-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 1;
+}
+.card:hover .pin-toggle, .cover .pin-toggle:focus-visible, .cover .pin-toggle.on { opacity: 1; }
+.cover .pin-toggle.on { background: var(--accent); color: var(--on-accent); }
+
 .cover .hover-play {
   position: absolute;
   right: 10px;

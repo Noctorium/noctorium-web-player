@@ -24,6 +24,10 @@ export function Library() {
     ['BANDCAMP', 'Bandcamp'], ['VK', 'VK Music'], ['APPLE_MUSIC', 'Apple Music'], ['DEEZER', 'Deezer'], ['TIDAL', 'Tidal'],
   ];
   const fan = settings?.bandcamp?.username;
+  // Pinned playlists head the page, in pin order, and are left out of their service's shelf below.
+  const pins = library?.pinned ?? [];
+  const pinnedKey = (p: { key: string } | { id: string }) => ('key' in p ? p.key : `local:${p.id}`);
+  const isPinned = (p: { key: string } | { id: string }) => pins.includes(pinnedKey(p));
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -70,23 +74,34 @@ export function Library() {
           </div>
         );
       })()}
+      {pins.length > 0 && library && (
+        <section>
+          <h2 className="shelf-title">Pinned</h2>
+          <div className="grid">{pins.map((k) => {
+            const local = library.local.find((p) => `local:${p.id}` === k);
+            if (local) return <LocalCard key={k} playlist={local} pinned />;
+            const listed = library.playlists.find((p) => p.key === k);
+            return listed ? <PlaylistCard key={k} playlist={listed} pinned /> : null;
+          })}</div>
+        </section>
+      )}
       {groups.map(([provider, title]) => {
-        const lists = library?.playlists.filter((p) => p.provider === provider && !isLikedCollection(p)) ?? [];
+        const lists = library?.playlists.filter((p) => p.provider === provider && !isLikedCollection(p) && !isPinned(p)) ?? [];
         if (!lists.length) return null;
         return (
           <section key={provider}>
             <h2 className="shelf-title">{title}</h2>
             <p className="shelf-subtitle">{provider === 'BANDCAMP' && fan ? `Your collection at bandcamp.com/${fan}` : plural(lists.length, 'playlist')}</p>
-            <div className="grid">{lists.map((p) => <PlaylistCard key={p.key} playlist={p} />)}</div>
+            <div className="grid">{lists.map((p) => <PlaylistCard key={p.key} playlist={p} pinned={false} />)}</div>
           </section>
         );
       })}
       {/* The hosted player's own liked songs head the page, above, rather than sitting among its playlists. */}
-      {library?.local.some((p) => !(HOSTED && p.id === 'liked')) ? (
+      {library?.local.some((p) => !(HOSTED && p.id === 'liked') && !isPinned(p)) ? (
         <section>
           <h2 className="shelf-title">{HOSTED ? 'Yours' : 'On the computer'}</h2>
           <p className="shelf-subtitle">{HOSTED ? 'Kept in this browser' : 'Kept in Noctorium, not on a service'}</p>
-          <div className="grid">{library.local.filter((p) => !(HOSTED && p.id === 'liked')).map((p) => <LocalCard key={p.id} playlist={p} />)}</div>
+          <div className="grid">{library.local.filter((p) => !(HOSTED && p.id === 'liked') && !isPinned(p)).map((p) => <LocalCard key={p.id} playlist={p} pinned={false} />)}</div>
         </section>
       ) : null}
       {library && !library.loading && !library.playlists.length && !library.local.length && (
