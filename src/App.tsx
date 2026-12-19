@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { FirstTimeSetup } from './components/FirstTimeSetup';
-import { ArrowLeft, ArrowRight, BookmarkPlus, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
+import { ArrowLeft, ArrowRight, BookmarkPlus, Disc3, Pin, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
 import { live, send, useLive, usePart } from './live';
 import { HOSTED } from './mode';
 import { findTikTok } from './songFind';
@@ -178,7 +178,66 @@ function useKeys() {
   }, []);
 }
 
+/**
+ * The sidebar as Noctorium's desktop app has it, for the front-ends it opens (settings.desktopApp): the name beside
+ * the mark, the pages, PLAYING (Now playing, Queue, Connect), the playlists pinned first and liked songs next, and
+ * Settings at the foot -- so Electron, Tauri, GTK and WinUI look like the app they belong to.
+ */
+function DesktopSidebar() {
+  const route = useRoute();
+  const library = usePart('library');
+  const ui = useUi();
+  const nav = (id: string, label: string, Icon: ComponentType<{ size?: number }>, active: boolean, open: () => void) => (
+    <button key={id} className={cls('nav-item', active && 'active')} title={label} onClick={open}>
+      <Icon size={20} /> <span>{label}</span>
+    </button>
+  );
+  const page = (id: string) => {
+    const found = pages.find(([page]) => page === id);
+    if (!found) return null;
+    const [, label, Icon] = found;
+    return nav(id, id === 'devices' ? 'Connect' : label, Icon, !ui.nowPlaying && route.page === id, () => { closeNowPlaying(); go(id === 'home' ? '/' : `/${id}`); });
+  };
+  const pinned = library?.pinned ?? [];
+  const liked = (title: string) => /^liked|^your likes/i.test(title);
+  const playlists = [...(library?.playlists ?? [])].sort((a, b) =>
+    (pinned.includes(a.key) ? 0 : liked(a.title) ? 1 : 2) - (pinned.includes(b.key) ? 0 : liked(b.title) ? 1 : 2));
+  return (
+    <aside className="sidebar desktop-sidebar">
+      <div className="brand desktop-brand"><NoctoriumMark /> <span>Noctorium</span></div>
+      {['home', 'search', 'library', 'downloads'].map(page)}
+      <div className="sidebar-heading">Playing</div>
+      {nav('now', 'Now playing', Disc3, ui.nowPlaying, () => openNowPlaying())}
+      {['queue', 'devices', 'together'].map(page)}
+      <div className="sidebar-heading">Playlists</div>
+      <div className="sidebar-lists">
+        {library?.local.map((p) => (
+          <button key={p.id} className={cls('sidebar-list', route.page === 'local' && route.arg === p.id && 'active')}
+            onClick={() => { closeNowPlaying(); go(`/local/${encodeURIComponent(p.id)}`); }}>
+            {p.artworkUrl ? <img src={p.artworkUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="art" style={{ background: 'var(--card)' }} />}
+            <span>{p.title}</span>
+            {pinned.includes(p.id) && <Pin size={12} />}
+          </button>
+        ))}
+        {playlists.map((p) => (
+          <button key={p.key} className={cls('sidebar-list', route.page === 'playlist' && route.arg === p.key && 'active')}
+            onClick={() => { closeNowPlaying(); send('openPlaylist', { key: p.key }); go(`/playlist/${encodeURIComponent(p.key)}`); }}>
+            {p.artworkUrl ? <img src={p.artworkUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="art" style={{ background: 'var(--card)' }} />}
+            <span>{p.title}</span>
+            <span style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>{pinned.includes(p.key) && <Pin size={12} />}<Badge provider={p.provider} /></span>
+          </button>
+        ))}
+      </div>
+      {page('settings')}
+    </aside>
+  );
+}
+
 function Sidebar() {
+  return usePart('settings')?.desktopApp ? <DesktopSidebar /> : <ClassicSidebar />;
+}
+
+function ClassicSidebar() {
   const route = useRoute();
   const library = usePart('library');
   const shown = usePages();

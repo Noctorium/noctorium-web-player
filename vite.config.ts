@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => ({
     assetsDir: 'assets',
     sourcemap: false,
     chunkSizeWarningLimit: 900,
+    // remote.html is Noctorium Remote (Remote control v2), which Noctorium's desktop app opens in a window of its own.
+    rollupOptions: mode === 'hosted' ? undefined : { input: { main: 'index.html', remote: 'remote.html' } },
   },
   // The ports of Base's pieces have Base's own tests, case for case; `npm test` runs them. The page's stylesheet is
   // read whole by the tests of the rules it draws a Glow theme's light with, rather than passed over as CSS is.

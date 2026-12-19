@@ -1314,3 +1314,10 @@ textarea.field { min-height: 130px; resize: vertical; font-family: ui-monospace,
 .cassette .reel { width: 22px; height: 22px; margin-top: 10px; border-radius: 50%; border: 4px dotted var(--text, #ddd); animation: mini-spin 2s linear infinite; animation-play-state: paused; }
 @keyframes mini-spin { to { transform: rotate(360deg); } }
 .no-motion .mini-player * { animation: none !important; }
+
+/* The desktop app's sidebar (settings.desktopApp): its name as the app writes it, Settings at the foot. */
+.desktop-brand span { text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700; }
+.desktop-brand img, .desktop-brand svg { width: 34px; height: 34px; border-radius: 11px; }
+.desktop-sidebar { display: flex; flex-direction: column; }
+.desktop-sidebar .sidebar-lists { flex: 1; min-height: 0; overflow-y: auto; }
+.desktop-sidebar .sidebar-heading { font-size: 10px; opacity: .6; }

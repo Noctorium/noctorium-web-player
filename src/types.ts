@@ -486,6 +486,8 @@ export interface Settings {
   desktopSoundCloud: boolean;
   message?: string;
   version: string;
+  /** Served by Noctorium's desktop app to a front-end: the page takes the app's own layout. */
+  desktopApp?: boolean;
   /** Carry on with similar songs when the queue runs out. */
   autoplay?: boolean;
   /**
