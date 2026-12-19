@@ -35,6 +35,8 @@ export interface Playlist {
   editable: boolean;
   sourceUrl?: string;
   tracks?: Track[];
+  /** A service's own liked songs, as Noctorium decides it. */
+  liked?: boolean;
 }
 
 /** [smart]: a smart playlist's rules; its [tracks] are what they chose when it was last opened. */

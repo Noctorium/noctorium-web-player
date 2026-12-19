@@ -148,9 +148,11 @@ export function plural(n: number, one: string, many = `${one}s`) {
  * Whether [p] is a service's own collection of the songs liked there -- YouTube Music's Liked Music, SoundCloud's
  * Liked tracks, Spotify's Liked Songs, Deezer's Loved tracks -- which the library shows first, wide.
  */
-export function isLikedCollection(p: { provider: string; id: string }): boolean {
+export function isLikedCollection(p: { provider: string; id: string; liked?: boolean }): boolean {
+  // Noctorium says so itself; the ids are for the hosted player's own library, which does not.
+  if (p.liked != null) return p.liked;
   switch (p.provider) {
-    case 'YOUTUBE_MUSIC': case 'YOUTUBE_VIDEO': return p.id === 'LM';
+    case 'YOUTUBE_MUSIC': case 'YOUTUBE_VIDEO': return p.id === 'LM' || p.id === 'LL';
     case 'SOUNDCLOUD': return p.id === 'likes';
     case 'SPOTIFY': return p.id === 'liked-songs';
     case 'DEEZER': return p.id.startsWith('loved:');

@@ -5,7 +5,7 @@ import { live, send, useLive, usePart } from './live';
 import { HOSTED } from './mode';
 import { findTikTok } from './songFind';
 import { go, useRoute } from './router';
-import { cls } from './util';
+import { cls, isLikedCollection } from './util';
 import { Badge, Layers } from './components/Common';
 import { setServiceBadgeStyle } from './components/Badge';
 import { NoctoriumMark } from './components/Mark';
@@ -199,9 +199,8 @@ function DesktopSidebar() {
     return nav(id, id === 'devices' ? 'Connect' : label, Icon, !ui.nowPlaying && route.page === id, () => { closeNowPlaying(); go(id === 'home' ? '/' : `/${id}`); });
   };
   const pinned = library?.pinned ?? [];
-  const liked = (title: string) => /^liked|^your likes/i.test(title);
-  const playlists = [...(library?.playlists ?? [])].sort((a, b) =>
-    (pinned.includes(a.key) ? 0 : liked(a.title) ? 1 : 2) - (pinned.includes(b.key) ? 0 : liked(b.title) ? 1 : 2));
+  const rank = (p: { key: string; provider: string; id: string; liked?: boolean }) => (pinned.includes(p.key) ? 0 : isLikedCollection(p) ? 1 : 2);
+  const playlists = [...(library?.playlists ?? [])].sort((a, b) => rank(a) - rank(b));
   return (
     <aside className="sidebar desktop-sidebar">
       <div className="brand desktop-brand"><NoctoriumMark /> <span>Noctorium</span></div>
