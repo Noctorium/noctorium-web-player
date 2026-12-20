@@ -213,7 +213,13 @@ export function SettingsPage() {
     <div className="settings">
       <div className="settings-head">
         <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle" style={{ margin: 0 }}>{HOSTED ? 'Kept in this browser, like everything else here.' : 'Kept by the Noctorium on the computer serving this page — the terminal player there sees the same.'}</p>
+        {settings.desktopApp ? (
+          // A front-end of the desktop app: what this page cannot change (sign-ins, the window's own options) is in the app.
+          <p className="page-subtitle" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            The same settings as Noctorium's. Sign-ins and the rest are in the app.
+            <button className="button small" onClick={() => send('showWindow', { page: 'SETTINGS' })}>Open in Noctorium</button>
+          </p>
+        ) : <p className="page-subtitle" style={{ margin: 0 }}>{HOSTED ? 'Kept in this browser, like everything else here.' : 'Kept by the Noctorium on the computer serving this page — the terminal player there sees the same.'}</p>}
         <SettingsSearchBox />
         <nav className="settings-sections" aria-label="Sections">
           {sections.map((s) => (

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BookmarkCheck, BookmarkPlus, Download, ExternalLink, Globe, Heart, Library as LibraryIcon, Lock, Pencil, Play, Plus, Radio, RefreshCw, Shuffle, SlidersHorizontal, Trash2 } from '../icons';
+import { BookmarkCheck, BookmarkPlus, Download, ExternalLink, Globe, Heart, Library as LibraryIcon, Link2, Lock, Pencil, Pin, Play, Plus, Radio, RefreshCw, Shuffle, SlidersHorizontal, Trash2 } from '../icons';
 import { SmartDialog } from '../components/SmartDialog';
 import { send, usePart } from '../live';
 import { go, useRoute } from '../router';
@@ -14,6 +14,87 @@ import { HOSTED } from '../mode';
 import { artistPageUrl } from '../artists';
 
 export function Library() {
+  const settings = usePart('settings');
+  return settings?.desktopApp ? <DesktopLibrary /> : <ClassicLibrary />;
+}
+
+/** The desktop app's Library, as Noctorium draws it: liked songs as wide cards, then rows, pinned first. */
+function DesktopLibrary() {
+  const library = usePart('library');
+  useEffect(() => { send('refreshLibrary'); }, []);
+  const pins = library?.pinned ?? [];
+  const pinRank = (k: string) => { const i = pins.indexOf(k); return i < 0 ? pins.length : i; };
+  const liked = library?.playlists.filter(isLikedCollection) ?? [];
+  const local = [...(library?.local ?? [])].sort((a, b) => pinRank(`local:${a.id}`) - pinRank(`local:${b.id}`));
+  const lists = (library?.playlists.filter((p) => !isLikedCollection(p)) ?? []).sort((a, b) => pinRank(a.key) - pinRank(b.key));
+  return (
+    <>
+      <div className="desktop-library-head">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 className="page-title" style={{ fontSize: 34, margin: 0 }}>Your library</h1>
+          <p className="shelf-subtitle" style={{ margin: '4px 0 0' }}>Playlists you made or imported here, and playlists from your accounts and the links you follow.</p>
+        </div>
+        <button className="button primary" onClick={() => openDialog(<NewPlaylist />)}><Plus size={17} /> New playlist</button>
+        <button className="button" onClick={() => openDialog(<SmartDialog title="New smart playlist" making submit={(title, rules) => send('createSmart', { title, rules })} />)}><SlidersHorizontal size={16} /> Smart playlist</button>
+        <button className="button" onClick={() => go('/link')}><Link2 size={16} /> Paste link</button>
+        <button className="round-button" aria-label="Reload playlists" title="Reload playlists" disabled={library?.loading} onClick={() => send('refreshLibrary', { force: true })}><RefreshCw size={18} /></button>
+      </div>
+      {library?.error && <div className="banner">{library.error}</div>}
+      {library?.needsSoundCloudUsername && (
+        <div className="banner">SoundCloud finds your playlists by your profile name.
+          <button className="button small" style={{ marginLeft: 'auto' }} onClick={() => openDialog(
+            <Prompt title="Your SoundCloud profile" hint="The name in soundcloud.com/<name>." submit={(name) => send('soundCloudUsername', { name: name.replace(/^https?:\/\/soundcloud\.com\//, '').replace(/\/$/, '') })} />,
+          )}>Tell it</button>
+        </div>
+      )}
+      {liked.length > 0 && (
+        <div className="liked-row app-liked">
+          {liked.map((p) => (
+            <button key={p.key} className="liked-card" onClick={() => { send('openPlaylist', { key: p.key }); go(`/playlist/${encodeURIComponent(p.key)}`); }}>
+              <span className="liked-heart"><Heart size={30} fill="currentColor" /></span>
+              <span className="liked-words"><b>{p.title}</b><span>{providerName[p.provider]}{p.trackCount != null ? `  ·  ${plural(p.trackCount, 'song')}` : ''}</span></span>
+              <Play size={26} fill="currentColor" />
+            </button>
+          ))}
+        </div>
+      )}
+      {local.length > 0 && (
+        <>
+          <div className="library-rows local-rows">{local.map((p) => (
+            <LibraryRow key={p.id} cover={p.artworkUrl ?? p.tracks[0]?.artworkUrl} title={p.title} pinKey={`local:${p.id}`} pinned={pins.includes(`local:${p.id}`)}
+              line={p.smart ? 'Smart playlist' : `${plural(p.tracks.length, 'track')} • made in Noctorium`} badge={<Badge provider="LOCAL" />}
+              open={() => { send('openLocal', { id: p.id }); go(`/local/${encodeURIComponent(p.id)}`); }} />
+          ))}</div>
+          <p className="library-rows-label">From your accounts and links</p>
+        </>
+      )}
+      {library?.loading && !lists.length ? <div style={{ padding: 40, display: 'grid', placeItems: 'center' }}><Spinner /></div>
+        : !lists.length && !liked.length ? <Empty icon={<LibraryIcon size={44} />} title="No playlists yet">Playlists you own on a connected service appear here.</Empty>
+        : (
+          <div className="library-rows">{lists.map((p) => (
+            <LibraryRow key={p.key} cover={p.artworkUrl} title={p.title} pinKey={p.key} pinned={pins.includes(p.key)}
+              line={[p.ownerName, p.trackCount != null ? plural(p.trackCount, 'track') : null].filter(Boolean).join(' • ') || providerName[p.provider]}
+              badge={<>{p.isPublic != null && (p.isPublic ? <Globe size={14} /> : <Lock size={14} />)}<Badge provider={p.provider} /></>}
+              open={() => { send('openPlaylist', { key: p.key }); go(`/playlist/${encodeURIComponent(p.key)}`); }} />
+          ))}</div>
+        )}
+    </>
+  );
+}
+
+function LibraryRow({ cover, title, line, badge, pinKey, pinned, open }: { cover?: string; title: string; line: string; badge: React.ReactNode; pinKey: string; pinned: boolean; open: () => void }) {
+  return (
+    <div className="library-row" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
+      <Cover url={cover} />
+      <div className="library-row-words"><b className="ellipsis">{title}</b><span className="ellipsis">{line}</span></div>
+      <button className={`round-button ${pinned ? 'on' : ''}`} aria-label={pinned ? 'Unpin' : 'Pin to the top'} title={pinned ? 'Unpin' : 'Pin to the top'}
+        onClick={(e) => { e.stopPropagation(); send('togglePin', { key: pinKey }); }}><Pin size={17} fill={pinned ? 'currentColor' : 'none'} /></button>
+      {badge}
+    </div>
+  );
+}
+
+function ClassicLibrary() {
   const library = usePart('library');
   const settings = usePart('settings');
   useEffect(() => { send('refreshLibrary'); }, []);

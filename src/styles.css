@@ -1346,3 +1346,17 @@ textarea.field { min-height: 130px; resize: vertical; font-family: ui-monospace,
 .inline-bar .seek { flex: 1; max-width: none; min-width: 120px; }
 .inline-bar .right { flex: none; }
 @media (max-width: 900px) { .inline-bar .now { width: 176px; } .inline-bar .inline-track-tools { display: none; } }
+/* The desktop app's Library: a header row, liked songs as wide cards, then playlists as rows (Noctorium's LibraryList). */
+.desktop-library-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+.app-liked { grid-template-columns: repeat(auto-fill, minmax(280px, 520px)); margin: 6px 0 16px; }
+.library-rows { display: flex; flex-direction: column; gap: 9px; padding-bottom: 28px; }
+.local-rows { max-height: 260px; overflow-y: auto; padding-bottom: 0; }
+.library-rows-label { color: var(--subtext); font-size: 12px; font-weight: 600; margin: 16px 0 9px; }
+.library-row { display: flex; align-items: center; gap: 12px; padding: 11px; border-radius: 13px; cursor: pointer;
+  background: color-mix(in srgb, var(--card) 70%, transparent); color: var(--subtext); }
+.library-row:hover { background: var(--card); }
+.library-row > .cover { width: 52px; height: 52px; flex: none; border-radius: 9px; }
+.library-row-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.library-row-words b { color: var(--text); font-weight: 600; }
+.library-row-words span { font-size: 11px; }
+.library-row .round-button.on { color: var(--accent); }
