@@ -406,7 +406,12 @@ export function MiniPlayer() {
 
 /** The bar along the foot of the page, in the look chosen: this page's own Centred bar, the Toolbar, or Toolbar 2. */
 export function PlayerBar() {
-  const { playerBar } = useLooks();
+  const looks = useLooks();
+  const settings = usePart('settings');
+  // A front-end of the desktop app draws the bar the app draws, chosen in the app.
+  // shortcut: the app's other bars (Stacked, Slim, Spotlight, Floating, Island, Display, Taskbar) are drawn Inline here; give them their own when a front-end needs them.
+  const playerBar = settings?.desktopApp ? (settings.playerBarStyle ?? 'INLINE') : looks.playerBar;
+  if (settings?.desktopApp && !['CENTERED', 'TOOLBAR', 'TOOLBAR_2'].includes(playerBar)) return <InlineBar />;
   if (playerBar === 'TOOLBAR') return <ToolbarBar />;
   if (playerBar === 'TOOLBAR_2') return <Toolbar2Bar />;
   return <CentredBar />;
@@ -504,6 +509,36 @@ function NowPlayingButton() {
     <button className="round-button" aria-label="Now playing" onClick={() => (nowPlaying ? closeNowPlaying() : openNowPlaying())}>
       <ChevronUp size={20} style={{ transform: nowPlaying ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} />
     </button>
+  );
+}
+
+/**
+ * Noctorium's own Inline bar, the desktop app's first: the controls at the left, then like and add to a playlist, the
+ * song, the seek bar across the rest, and the tools at the right.
+ */
+function InlineBar() {
+  const playback = usePart('playback');
+  const track = playback?.track;
+  return (
+    <footer className="player inline-bar">
+      <Controls />
+      <span className="inline-track-tools hide-small">
+        <LikeButton />
+        <button className="round-button" aria-label="Add to a playlist" title="Add to a playlist" disabled={!track}
+          onClick={(e) => track && openMenu(e, <AddToPlaylist track={track} />)}><Plus size={18} /></button>
+      </span>
+      <NowSong like={false} />
+      <SeekBar playback={playback} />
+      <div className="right">
+        <Chips />
+        <button className="round-button" aria-label="Lyrics" onClick={() => openNowPlaying('lyrics')}><Mic2 size={18} /></button>
+        <button className="round-button" aria-label="Queue" onClick={() => openNowPlaying('queue')}><ListMusic size={18} /></button>
+        {!HOSTED && <button className="round-button" aria-label="Where it plays" onClick={(e) => openMenu(e, <OutputMenu />)}><MonitorSpeaker size={18} /></button>}
+        <MiniButton />
+        <VolumeButton />
+        <VolumeSlider />
+      </div>
+    </footer>
   );
 }
 

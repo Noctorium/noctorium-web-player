@@ -12,6 +12,7 @@ import { HOSTED } from '../mode';
 import { openArtist } from '../artists';
 import { parse as parseBangs } from '../base/searchBangs';
 import { findTikTok, FROM_TIKTOK } from '../songFind';
+import { SearchBox } from '../components/SearchBox';
 
 /**
  * A TikTok link in Search: its song found (TikTok's name for the sound, then Shazam on the sound itself) and put in
@@ -65,7 +66,23 @@ const modes: [SearchState['mode'], string][] = HOSTED
     ['TIDAL', 'Tidal'],
   ];
 
+/** Laid out as Noctorium's desktop app, which has no top bar: the page's own title and box above what was found. */
 export function Search() {
+  if (!usePart('settings')?.desktopApp) return <Found />;
+  return (
+    <>
+      <h1 className="page-title">Search</h1>
+      <div className="desktop-search">
+        <SearchBox autoFocus placeholder={HOSTED
+          ? 'Artists, songs, albums and playlists, or !ytm, !sc for one service'
+          : 'Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one service'} />
+      </div>
+      <Found />
+    </>
+  );
+}
+
+function Found() {
   const route = useRoute();
   const search = usePart('search');
   const account = usePart('account');

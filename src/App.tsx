@@ -1,9 +1,8 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
 import { FirstTimeSetup } from './components/FirstTimeSetup';
-import { ArrowLeft, ArrowRight, BookmarkPlus, Disc3, Pin, Search as SearchIcon, Settings as SettingsIcon, X } from './icons';
+import { ArrowLeft, ArrowRight, BookmarkPlus, Disc3, Link2, Pin, Settings as SettingsIcon, X } from './icons';
 import { live, send, useLive, usePart } from './live';
 import { HOSTED } from './mode';
-import { findTikTok } from './songFind';
 import { go, useRoute } from './router';
 import { cls, isLikedCollection } from './util';
 import { Badge, Layers } from './components/Common';
@@ -18,7 +17,9 @@ import { Search } from './pages/Search';
 import { Library, LocalPage, PlaylistPage } from './pages/Library';
 import { DevicesPage, DownloadsPage, QueuePage } from './pages/Other';
 import { SettingsPage } from './pages/Settings';
-import { AccountPage, Avatar } from './pages/Account';
+import { AccountPage, YouMenu } from './pages/Account';
+import { SearchBox } from './components/SearchBox';
+import { LinkPage } from './pages/Link';
 import { StatsPage } from './pages/Stats';
 import { YearPage } from './pages/Year';
 import { TogetherPage } from './pages/Together';
@@ -27,10 +28,8 @@ import { STANDARD_98, windows98Of, windows98Properties } from './windows98';
 import { setIconSet } from './icons';
 import { useLooks, useMore } from './looks';
 import { restorePagePicture, usePagePicture } from './pagePicture';
-import { parse as parseBangs } from './base/searchBangs';
 import { accentIsWriting, onAccent } from './base/contrast';
 import { glowImage } from './base/glow';
-import { providerName } from './util';
 import { applyLook, customise, motionNow, playSound, seasonColours, useCustomise } from './customise';
 import { actionFor, keyName, sidebarOrder } from './base/customise';
 import { MotionCanvas } from './components/Motion';
@@ -142,11 +141,6 @@ function useTheme() {
 }
 
 /** The services a bang can choose, by its mode, for the search box to say where a search is going. */
-const bangNames: Record<string, string> = {
-  HYBRID: 'every service', YOUTUBE_MUSIC: providerName.YOUTUBE_MUSIC, YOUTUBE_VIDEO: 'YouTube videos', SOUNDCLOUD: providerName.SOUNDCLOUD,
-  SPOTIFY: providerName.SPOTIFY, BANDCAMP: providerName.BANDCAMP, VK: providerName.VK, APPLE_MUSIC: providerName.APPLE_MUSIC,
-  DEEZER: providerName.DEEZER, TIDAL: providerName.TIDAL,
-};
 
 /** Space, the arrows and a few letters, wherever the page is, except while typing. */
 function useKeys() {
@@ -170,7 +164,14 @@ function useKeys() {
         case 'repeat': send('repeat'); break;
         case 'mute': send('mute'); break;
         case 'like': if (playback?.track) send('like', { track: playback.track }); break;
-        case 'search': e.preventDefault(); document.querySelector<HTMLInputElement>('.searchbox input')?.focus(); break;
+        case 'search': {
+          e.preventDefault();
+          // Without a top bar (the desktop app's layout) the box is on the Search page, so go there first.
+          const box = () => document.querySelector<HTMLInputElement>('.searchbox input');
+          if (box()) box()!.focus();
+          else { closeNowPlaying(); go('/search'); requestAnimationFrame(() => box()?.focus()); }
+          break;
+        }
       }
     };
     window.addEventListener('keydown', key);
@@ -204,7 +205,9 @@ function DesktopSidebar() {
   return (
     <aside className="sidebar desktop-sidebar">
       <div className="brand desktop-brand"><NoctoriumMark /> <span>Noctorium</span></div>
-      {['home', 'search', 'library', 'downloads'].map(page)}
+      {['home', 'search'].map(page)}
+      {nav('link', 'Paste link', Link2, !ui.nowPlaying && route.page === 'link', () => { closeNowPlaying(); go('/link'); })}
+      {['library', 'downloads'].map(page)}
       <div className="sidebar-heading">Playing</div>
       {nav('now', 'Now playing', Disc3, ui.nowPlaying, () => openNowPlaying())}
       {['queue', 'devices', 'together'].map(page)}
@@ -281,56 +284,12 @@ function ClassicSidebar() {
 function TopBar() {
   const route = useRoute();
   const connection = useLive((l) => l.connection);
-  const [text, setText] = useState(route.page === 'search' ? route.query.get('q') ?? '' : '');
-  const timer = useRef<number>(0);
   const settings = usePart('settings');
-  const playLinks = !!settings?.playLinksFromSearch;
-  useEffect(() => { if (route.page === 'search') setText(route.query.get('q') ?? ''); }, [route]);
-
-  function typed(value: string) {
-    // A music link pasted in plays at once when Settings says so: no Enter, no Link page.
-    const pasted = value.trim();
-    // A TikTok link opens its card on the Search page, pasted or typed.
-    if (findTikTok(pasted)) { setText(value); go(`/search?q=${encodeURIComponent(pasted)}`, route.page === 'search'); return; }
-    if (playLinks && pasted.length - text.trim().length >= 8 && /^https?:\/\//.test(pasted)) {
-      setText(value);
-      send('openLink', { text: pasted }).then((e) => !e && live.notice('Opening the link…'));
-      return;
-    }
-    setText(value);
-    window.clearTimeout(timer.current);
-    // Search as it is typed, a moment after the typing stops, and replace rather than stack the history.
-    timer.current = window.setTimeout(() => {
-      const q = value.trim();
-      if (/^https?:\/\//.test(q)) return;
-      if (q) go(`/search?q=${encodeURIComponent(q)}`, route.page === 'search');
-    }, 350);
-  }
-
-  function submit() {
-    const q = text.trim();
-    if (!q) return;
-    if (findTikTok(q)) { closeNowPlaying(); go(`/search?q=${encodeURIComponent(q)}`); return; }
-    if (/^https?:\/\//.test(q) || /^(music\.youtube\.com|soundcloud\.com|youtu\.be)/.test(q) || (!HOSTED && /^[\w-]+\.bandcamp\.com\//.test(q))) {
-      send('openLink', { text: q }).then((e) => !e && live.notice('Opening the link…'));
-      return;
-    }
-    closeNowPlaying();
-    go(`/search?q=${encodeURIComponent(q)}`);
-  }
-
-  // A bang at either end of what is typed sends the search to one service; the box says which, as it is typed.
-  const bang = parseBangs(text).bang;
   return (
     <header className="topbar">
       <button className="round-button" aria-label="Back" onClick={() => history.back()}><ArrowLeft size={20} /></button>
       <button className="round-button" aria-label="Forward" onClick={() => history.forward()}><ArrowRight size={20} /></button>
-      <form className="searchbox" onSubmit={(e) => { e.preventDefault(); submit(); }} role="search">
-        <SearchIcon size={18} />
-        <input value={text} onChange={(e) => typed(e.target.value)} placeholder="Songs, artists, playlists — or paste a link" aria-label="Search"
-          title={HOSTED ? 'Start or end with !ytm, !ytv, !sc or !all to search one of them' : 'Start or end with !ytm, !sc, !sp, !bc, !vk or !all to search one service'} />
-        {bang && <span className="bang-pill" title={`${bang.typed}: ${bangNames[bang.mode]} only`}>{bang.mode === 'HYBRID' ? 'All' : bangNames[bang.mode]}</span>}
-      </form>
+      <SearchBox />
       {!HOSTED && (
         <span className="connection">
           <span className={cls('dot', connection !== 'open' && 'off')} />
@@ -407,6 +366,7 @@ function Page() {
     case 'devices': return HOSTED ? <Home /> : <DevicesPage />;
     case 'settings': return <SettingsPage />;
     case 'account': return <AccountPage />;
+    case 'link': return <LinkPage />;
     case 'stats': return <StatsPage />;
     case 'year': return <YearPage />;
     case 'together': return <TogetherPage />;
@@ -450,6 +410,8 @@ export function App() {
   const route = useRoute();
   const skin = useSkin();
   const custom = useCustomise();
+  // Laid out as Noctorium's desktop app: no top bar, since its Search, settings and account are on the pages.
+  const desktop = !!useLive((l) => l.state.settings?.desktopApp);
   useButtonSounds();
 
   if (connection === 'unauthorised') {
@@ -466,13 +428,13 @@ export function App() {
   if (mini) return <><MiniPlayer /><MediaSession /></>;
 
   return (
-    <div className="app">
+    <div className={cls('app', desktop && 'desktop')}>
       <PagePicture />
       {!skin && <MotionCanvas motion={motionNow(custom)} withBeat={custom.motionWithBeat} />}
       {skin && <WindowTitle />}
       <Sidebar />
       <main className="main">
-        <TopBar />
+        {!desktop && <TopBar />}
         {!HOSTED && <KeepLink />}
         <div className="content" key={route.page + (route.arg ?? '')}><Page /></div>
       </main>
@@ -502,27 +464,4 @@ function useButtonSounds() {
     document.addEventListener('click', click, true);
     return () => document.removeEventListener('click', click, true);
   }, []);
-}
-
-/** The picture at the top, and what it opens: the account, or its Stats, as in the apps. */
-function YouMenu() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const shut = () => setOpen(false);
-    window.addEventListener('click', shut);
-    return () => window.removeEventListener('click', shut);
-  }, [open]);
-  const to = (path: string) => { setOpen(false); closeNowPlaying(); go(path); };
-  return (
-    <span className="you-menu">
-      <button className="avatar-button" aria-label="Your account" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}><Avatar size={32} /></button>
-      {open && (
-        <div className="you-menu-list" role="menu">
-          <button role="menuitem" onClick={() => to('/account')}>Account</button>
-          <button role="menuitem" onClick={() => to('/stats')}>Stats</button>
-        </div>
-      )}
-    </span>
-  );
 }

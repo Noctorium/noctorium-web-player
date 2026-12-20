@@ -112,7 +112,7 @@ describe('a pasted link that is a public Spotify playlist', () => {
     expect(keep).toContain("if (!link?.canKeepInLibrary || link.status !== 'done' || !link.url || putAway === link.url) return null;");
     expect(keep).toContain("send('spotifyPublicAdd', { link: url })");
     expect(keep).toContain('Keep in library');
-    expect(app).toContain('<TopBar />\n        {!HOSTED && <KeepLink />}');
+    expect(app).toContain('{!desktop && <TopBar />}\n        {!HOSTED && <KeepLink />}');
   });
 });
 

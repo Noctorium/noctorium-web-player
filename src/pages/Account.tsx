@@ -3,6 +3,8 @@ import { send, usePart } from '../live';
 import { Cover } from '../components/Common';
 import { PeopleSection } from './People';
 import { AccountRow, Row } from './Settings';
+import { go } from '../router';
+import { closeNowPlaying } from '../ui';
 
 /*
  * The Noctorium account, opened from the picture at the top: signing in or out, and once signed in what the account
@@ -27,6 +29,30 @@ export function Avatar({ size }: { size: number }) {
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.45 }}>
       {account?.signedIn && account.avatar ? <Cover url={account.avatar} round /> : letter}
+    </span>
+  );
+}
+
+/** The picture at the top, and what it opens: the account, its Stats or the year in review, as in the apps. */
+export function YouMenu({ size = 32 }: { size?: number }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const shut = () => setOpen(false);
+    window.addEventListener('click', shut);
+    return () => window.removeEventListener('click', shut);
+  }, [open]);
+  const to = (path: string) => { setOpen(false); closeNowPlaying(); go(path); };
+  return (
+    <span className="you-menu">
+      <button className="avatar-button" aria-label="Your account" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}><Avatar size={size} /></button>
+      {open && (
+        <div className="you-menu-list" role="menu">
+          <button role="menuitem" onClick={() => to('/account')}>Account</button>
+          <button role="menuitem" onClick={() => to('/stats')}>Stats</button>
+          <button role="menuitem" onClick={() => to('/year')}>Year in review</button>
+        </div>
+      )}
     </span>
   );
 }

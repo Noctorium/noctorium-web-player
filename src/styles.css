@@ -1321,3 +1321,28 @@ textarea.field { min-height: 130px; resize: vertical; font-family: ui-monospace,
 .desktop-sidebar { display: flex; flex-direction: column; }
 .desktop-sidebar .sidebar-lists { flex: 1; min-height: 0; overflow-y: auto; }
 .desktop-sidebar .sidebar-heading { font-size: 10px; opacity: .6; }
+
+/* The desktop app's pages, which have no top bar: Home's header row, Search's own box, Paste link. */
+.desktop .content { padding-top: 28px; padding-left: 32px; padding-right: 32px; }
+.desktop h1.page-title { margin-top: 0; }
+.desktop-home-head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.desktop-home-head h1.page-title { margin: 0; white-space: nowrap; }
+.desktop-home-head .chips { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0; }
+.desktop-home-head .chip { white-space: nowrap; flex: none; }
+.desktop-home-you { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.desktop-search, .link-page .link-box { max-width: 860px; margin: 18px 0 4px; display: flex; }
+.desktop-search .searchbox, .link-page .link-box { max-width: none; border-radius: 16px; }
+.link-page .link-box input { flex: 1; }
+.link-page > p { max-width: 640px; }
+
+/* Noctorium's Inline bar (the desktop app's front-ends): one row, controls first, the seek bar taking the rest. */
+.player.inline-bar { display: flex; gap: 6px; padding: 0 14px; background: var(--bg); border-top-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+.inline-bar .controls { gap: 2px; }
+.inline-bar .inline-track-tools { display: flex; align-items: center; }
+.inline-bar .now { width: 230px; flex: none; margin: 0 6px 0 14px; gap: 10px; }
+.inline-bar .now .cover { width: 40px; border-radius: 7px; }
+.inline-bar .now .title { font-size: 13px; }
+.inline-bar .now .artist { font-size: 11px; }
+.inline-bar .seek { flex: 1; max-width: none; min-width: 120px; }
+.inline-bar .right { flex: none; }
+@media (max-width: 900px) { .inline-bar .now { width: 176px; } .inline-bar .inline-track-tools { display: none; } }

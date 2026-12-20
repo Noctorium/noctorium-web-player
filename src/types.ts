@@ -490,6 +490,8 @@ export interface Settings {
   version: string;
   /** Served by Noctorium's desktop app to a front-end: the page takes the app's own layout. */
   desktopApp?: boolean;
+  /** The desktop app's player bar, by PlayerBarStyle's name, for its front-ends. Missing before 0.71. */
+  playerBarStyle?: string;
   /** Carry on with similar songs when the queue runs out. */
   autoplay?: boolean;
   /**
