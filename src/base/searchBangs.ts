@@ -30,7 +30,6 @@ export const ALL: ReadonlyMap<string, SearchMode> = new Map<string, SearchMode>(
   ['spotify', 'SPOTIFY'],
   ['bc', 'BANDCAMP'],
   ['bandcamp', 'BANDCAMP'],
-  ['vk', 'VK'],
   ['dz', 'DEEZER'],
   ['deezer', 'DEEZER'],
   ['td', 'TIDAL'],

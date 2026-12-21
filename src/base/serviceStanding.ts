@@ -19,7 +19,7 @@ export const BETA_WARNING =
 export function inBeta(provider: Provider): boolean {
   switch (provider) {
     case 'YOUTUBE_MUSIC': case 'YOUTUBE_VIDEO': case 'SOUNDCLOUD': case 'LOCAL': return false;
-    case 'SPOTIFY': case 'BANDCAMP': case 'VK': case 'APPLE_MUSIC': case 'DEEZER': case 'TIDAL': return true;
+    case 'SPOTIFY': case 'BANDCAMP': case 'APPLE_MUSIC': case 'DEEZER': case 'TIDAL': return true;
   }
 }
 

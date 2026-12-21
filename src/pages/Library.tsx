@@ -98,11 +98,10 @@ function ClassicLibrary() {
   const library = usePart('library');
   const settings = usePart('settings');
   useEffect(() => { send('refreshLibrary'); }, []);
-  // Bandcamp's are a fan's collection, a playlist for each release in it, and their wishlist; VK's, My music and
-  // then the account's playlists; Deezer's, a public profile's playlists, loved tracks and albums.
+  // Bandcamp's are a fan's collection, a playlist for each release in it, and their wishlist; Deezer's, a public profile's playlists, loved tracks and albums.
   const groups: [Provider, string][] = [
     ['YOUTUBE_MUSIC', 'YouTube Music'], ['YOUTUBE_VIDEO', 'YouTube'], ['SOUNDCLOUD', 'SoundCloud'], ['SPOTIFY', 'Spotify'],
-    ['BANDCAMP', 'Bandcamp'], ['VK', 'VK Music'], ['APPLE_MUSIC', 'Apple Music'], ['DEEZER', 'Deezer'], ['TIDAL', 'Tidal'],
+    ['BANDCAMP', 'Bandcamp'], ['APPLE_MUSIC', 'Apple Music'], ['DEEZER', 'Deezer'], ['TIDAL', 'Tidal'],
   ];
   const fan = settings?.bandcamp?.username;
   // Pinned playlists head the page, in pin order, and are left out of their service's shelf below.
@@ -260,7 +259,7 @@ export function PlaylistPage() {
         <button className="play-fab" aria-label="Play" onClick={() => send('playPlaylist', { key: playlist.key })}><Play size={24} fill="currentColor" /></button>
         <button className="button" onClick={() => send('playPlaylist', { key: playlist.key, shuffle: true })}><Shuffle size={16} /> Shuffle</button>
         {artist && <button className="button" onClick={() => send('artistRadio', { name: about?.name ?? playlist.title })}><Radio size={16} /> Radio</button>}
-        {/* Bandcamp's and VK's songs are for listening here, and their pages are where they live; see keepsFiles. */}
+        {/* Bandcamp's songs are for listening here, and their pages are where they are bought; see keepsFiles. */}
         {!HOSTED && keepsFiles(playlist.provider) && (
           <button className="button" disabled={!tracks.some(canKeep)} onClick={() => send('download', { tracks: tracks.filter(canKeep) })}><Download size={16} /> Download</button>
         )}

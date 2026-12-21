@@ -25,7 +25,6 @@ export function likeKey(track: Track): string {
     case 'SOUNDCLOUD': return `sc:${track.id}`;
     case 'SPOTIFY': return `spotify:${track.id}`;
     case 'BANDCAMP': return `bc:${track.id}`;
-    case 'VK': return `vk:${track.id}`;
     case 'APPLE_MUSIC': return `am:${track.id}`;
     case 'DEEZER': return `dz:${track.id}`;
     case 'TIDAL': return `td:${track.id}`;
@@ -42,24 +41,23 @@ export function canLike(likes: Likes | undefined, track: Track) {
   if (track.provider === 'SOUNDCLOUD') return likes.soundCloudReady;
   if (track.provider === 'YOUTUBE_MUSIC' || track.provider === 'YOUTUBE_VIDEO') return likes.youTubeReady;
   if (track.provider === 'SPOTIFY') return !!likes.spotifyReady;
-  if (track.provider === 'VK') return !!likes.vkReady;
   return false;
 }
 
 /**
- * The address of a track's own page, to open or pass on. For Bandcamp's and VK's songs Noctorium writes what it
+ * The address of a track's own page, to open or pass on. For Bandcamp's songs Noctorium writes what it
  * needs to play them after a `#` on the page's address, which means nothing to anybody else, so it is left off.
  */
 export function pageUrl(track: Track): string {
-  return track.sourceUrl.replace(/#(bandcamp-track|vk-access)=.*$/, '');
+  return track.sourceUrl.replace(/#bandcamp-track=.*$/, '');
 }
 
 /**
  * Whether a service's songs may be downloaded or saved. Not Bandcamp's, which are streamed to be heard on the
- * way to being bought, and not VK's, which VK licenses for playing and not for keeping.
+ * way to being bought.
  */
 export function keepsFiles(provider: Provider): boolean {
-  return provider !== 'BANDCAMP' && provider !== 'VK';
+  return provider !== 'BANDCAMP';
 }
 
 export function canKeep(track: Track): boolean {
@@ -104,7 +102,6 @@ export const providerName: Record<Provider, string> = {
   SOUNDCLOUD: 'SoundCloud',
   SPOTIFY: 'Spotify',
   BANDCAMP: 'Bandcamp',
-  VK: 'VK Music',
   APPLE_MUSIC: 'Apple Music',
   DEEZER: 'Deezer',
   TIDAL: 'Tidal',
@@ -117,7 +114,6 @@ export const providerBadge: Record<Provider, string> = {
   SOUNDCLOUD: 'SC',
   SPOTIFY: 'SP',
   BANDCAMP: 'BC',
-  VK: 'VK',
   // Base's ServiceMarks.letters for the services that came after.
   APPLE_MUSIC: 'AM',
   DEEZER: 'DZ',

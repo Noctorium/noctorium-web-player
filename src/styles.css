@@ -441,7 +441,6 @@ h2.shelf-title { font-size: 21px; letter-spacing: -0.01em; margin: 34px 0 4px; f
 .badge.SOUNDCLOUD { background: var(--sc); }
 .badge.SPOTIFY { background: var(--sp); color: #000; }
 .badge.BANDCAMP { background: #408294; }
-.badge.VK { background: #0077ff; }
 .badge.APPLE_MUSIC { background: #fa243c; }
 .badge.DEEZER { background: #a238ff; }
 /* Tidal's own black, which a dark page would swallow as a chip: ringed there in the faintest white. */

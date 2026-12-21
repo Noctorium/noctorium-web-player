@@ -20,7 +20,7 @@ describe('bangs in a search box', () => {
     const every: [string, SearchMode][] = [
       ['!ytm', 'YOUTUBE_MUSIC'], ['!yt', 'YOUTUBE_MUSIC'], ['!YouTube', 'YOUTUBE_MUSIC'], ['!ytv', 'YOUTUBE_VIDEO'],
       ['!SC', 'SOUNDCLOUD'], ['!soundcloud', 'SOUNDCLOUD'], ['!sp', 'SPOTIFY'], ['!Spotify', 'SPOTIFY'], ['!bc', 'BANDCAMP'],
-      ['!bandcamp', 'BANDCAMP'], ['!vk', 'VK'], ['!VK', 'VK'], ['!dz', 'DEEZER'], ['!Deezer', 'DEEZER'], ['!td', 'TIDAL'],
+      ['!bandcamp', 'BANDCAMP'], ['!dz', 'DEEZER'], ['!Deezer', 'DEEZER'], ['!td', 'TIDAL'],
       ['!tidal', 'TIDAL'], ['!am', 'APPLE_MUSIC'], ['!AppleMusic', 'APPLE_MUSIC'], ['!all', 'HYBRID'],
     ];
     for (const [bang, mode] of every) {
@@ -69,13 +69,13 @@ describe('bangs in a search box', () => {
     expect(bangFor('YOUTUBE_MUSIC')).toBe('!yt');
     expect(bangFor('HYBRID')).toBe('!all');
     expect(bangFor('APPLE_MUSIC')).toBe('!am');
-    const modes: SearchMode[] = ['HYBRID', 'SOUNDCLOUD', 'YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'BANDCAMP', 'SPOTIFY', 'VK', 'DEEZER', 'TIDAL', 'APPLE_MUSIC'];
+    const modes: SearchMode[] = ['HYBRID', 'SOUNDCLOUD', 'YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'BANDCAMP', 'SPOTIFY', 'DEEZER', 'TIDAL', 'APPLE_MUSIC'];
     for (const mode of modes) expect(parse(`${bangFor(mode)} x`).bang?.mode, mode).toBe(mode);
   });
 
   it('has the same table as Base', () => {
     expect([...ALL.keys()]).toEqual([
-      'ytm', 'yt', 'youtube', 'ytv', 'sc', 'soundcloud', 'sp', 'spotify', 'bc', 'bandcamp', 'vk', 'dz', 'deezer', 'td', 'tidal', 'am', 'applemusic', 'all',
+      'ytm', 'yt', 'youtube', 'ytv', 'sc', 'soundcloud', 'sp', 'spotify', 'bc', 'bandcamp', 'dz', 'deezer', 'td', 'tidal', 'am', 'applemusic', 'all',
     ]);
   });
 });

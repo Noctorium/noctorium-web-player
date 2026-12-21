@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { BETA_WARNING, betaWarning, inBeta } from './serviceStanding';
 import type { Provider } from '../types';
 
-const every: Provider[] = ['YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'SOUNDCLOUD', 'SPOTIFY', 'BANDCAMP', 'VK', 'APPLE_MUSIC', 'DEEZER', 'TIDAL', 'LOCAL'];
+const every: Provider[] = ['YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'SOUNDCLOUD', 'SPOTIFY', 'BANDCAMP', 'APPLE_MUSIC', 'DEEZER', 'TIDAL', 'LOCAL'];
 
 /** Base's ServiceStandingTest, case for case: which services carry the beta warning, and what it says. */
 describe('the services in beta', () => {
   it('are every service but YouTube Music, YouTube, SoundCloud and music with no service', () => {
-    expect(every.filter(inBeta)).toEqual(['SPOTIFY', 'BANDCAMP', 'VK', 'APPLE_MUSIC', 'DEEZER', 'TIDAL']);
+    expect(every.filter(inBeta)).toEqual(['SPOTIFY', 'BANDCAMP', 'APPLE_MUSIC', 'DEEZER', 'TIDAL']);
     for (const provider of ['YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'SOUNDCLOUD', 'LOCAL'] as Provider[]) expect(betaWarning(provider), provider).toBeUndefined();
   });
 

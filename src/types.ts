@@ -4,7 +4,7 @@
  */
 
 export type Provider =
-  | 'YOUTUBE_MUSIC' | 'YOUTUBE_VIDEO' | 'SOUNDCLOUD' | 'SPOTIFY' | 'BANDCAMP' | 'VK' | 'APPLE_MUSIC' | 'DEEZER' | 'TIDAL' | 'LOCAL';
+  | 'YOUTUBE_MUSIC' | 'YOUTUBE_VIDEO' | 'SOUNDCLOUD' | 'SPOTIFY' | 'BANDCAMP' | 'APPLE_MUSIC' | 'DEEZER' | 'TIDAL' | 'LOCAL';
 
 export interface Artist { id: string; name: string; provider: Provider }
 
@@ -109,7 +109,7 @@ export interface Home { sections: Section[]; loading: boolean; recent: Track[]; 
 
 export interface Search {
   query: string;
-  mode: 'HYBRID' | 'SOUNDCLOUD' | 'YOUTUBE_MUSIC' | 'YOUTUBE_VIDEO' | 'BANDCAMP' | 'SPOTIFY' | 'VK' | 'DEEZER' | 'TIDAL' | 'APPLE_MUSIC';
+  mode: 'HYBRID' | 'SOUNDCLOUD' | 'YOUTUBE_MUSIC' | 'YOUTUBE_VIDEO' | 'BANDCAMP' | 'SPOTIFY' | 'DEEZER' | 'TIDAL' | 'APPLE_MUSIC';
   loading: boolean;
   tracks: Track[];
   playlists: Playlist[];
@@ -169,9 +169,8 @@ export interface Likes {
   soundCloudReady: boolean;
   youTubeReady: boolean;
   channels: Channel[];
-  /** Hearts on Spotify songs go to its Liked Songs, and on VK's to My music. Not in the hosted player. */
+  /** Hearts on Spotify songs go to its Liked Songs. Not in the hosted player. */
   spotifyReady?: boolean;
-  vkReady?: boolean;
 }
 
 /** [words]: when each word starts, from lyrics timed word by word. */
@@ -291,15 +290,6 @@ export interface Link {
   message?: string;
   trackCount: number;
   canKeepInLibrary: boolean;
-}
-
-/** VK, signed in with a browser's session, and what to read before signing in. */
-export interface Vk {
-  connected: boolean;
-  account: string;
-  checking: boolean;
-  message?: string;
-  notice: string[];
 }
 
 /**
@@ -454,14 +444,13 @@ export interface Settings {
   /** These, down to sleepFade, come from Noctorium on a computer; the hosted player has none of them. */
   spotify?: Spotify;
   bandcamp?: Bandcamp;
-  vk?: Vk;
   /** Apple Music, Deezer and Tidal, from a Noctorium that has them. */
   appleMusic?: AppleMusic;
   deezer?: Deezer;
   tidal?: Tidal;
   /**
    * What goes above the sign-in or setup of each service in beta, by provider: Base's one warning, for Spotify,
-   * Bandcamp, VK, Apple Music, Deezer and Tidal, and none for YouTube Music, YouTube or SoundCloud. A Noctorium from
+   * Bandcamp, Apple Music, Deezer and Tidal, and none for YouTube Music, YouTube or SoundCloud. A Noctorium from
    * before the warning sends none, and Base's own, in base/serviceStanding.ts, stands in.
    */
   betaWarnings?: Partial<Record<Provider, string>>;

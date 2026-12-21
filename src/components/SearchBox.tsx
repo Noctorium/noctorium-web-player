@@ -10,7 +10,7 @@ import { providerName } from '../util';
 
 const bangNames: Record<string, string> = {
   HYBRID: 'every service', YOUTUBE_MUSIC: providerName.YOUTUBE_MUSIC, YOUTUBE_VIDEO: 'YouTube videos', SOUNDCLOUD: providerName.SOUNDCLOUD,
-  SPOTIFY: providerName.SPOTIFY, BANDCAMP: providerName.BANDCAMP, VK: providerName.VK, APPLE_MUSIC: providerName.APPLE_MUSIC,
+  SPOTIFY: providerName.SPOTIFY, BANDCAMP: providerName.BANDCAMP, APPLE_MUSIC: providerName.APPLE_MUSIC,
   DEEZER: providerName.DEEZER, TIDAL: providerName.TIDAL,
 };
 
@@ -63,7 +63,7 @@ export function SearchBox({ placeholder = 'Songs, artists, playlists — or past
     <form className="searchbox" onSubmit={(e) => { e.preventDefault(); submit(); }} role="search">
       <SearchIcon size={18} />
       <input value={text} onChange={(e) => typed(e.target.value)} placeholder={placeholder} aria-label="Search" autoFocus={autoFocus}
-        title={HOSTED ? 'Start or end with !ytm, !ytv, !sc or !all to search one of them' : 'Start or end with !ytm, !sc, !sp, !bc, !vk or !all to search one service'} />
+        title={HOSTED ? 'Start or end with !ytm, !ytv, !sc or !all to search one of them' : 'Start or end with !ytm, !sc, !sp, !bc, !am, !dz, !td or !all to search one service'} />
       {bang && <span className="bang-pill" title={`${bang.typed}: ${bangNames[bang.mode]} only`}>{bang.mode === 'HYBRID' ? 'All' : bangNames[bang.mode]}</span>}
     </form>
   );

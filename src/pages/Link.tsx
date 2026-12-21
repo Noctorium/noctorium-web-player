@@ -14,7 +14,7 @@ export function LinkPage() {
     <div className="link-page">
       <h1 className="page-title">Paste a link</h1>
       <p className="muted">
-        A song, an album or a playlist from YouTube Music, YouTube, SoundCloud, Bandcamp, Spotify, VK, Apple Music, Deezer
+        A song, an album or a playlist from YouTube Music, YouTube, SoundCloud, Bandcamp, Spotify, Apple Music, Deezer
         or Tidal. It plays as soon as it is pasted.
       </p>
       <form className="searchbox link-box" onSubmit={(e) => { e.preventDefault(); open(text); }}>

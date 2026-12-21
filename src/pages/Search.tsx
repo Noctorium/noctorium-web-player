@@ -55,14 +55,14 @@ function TikTokCard({ query }: { query: string }) {
 }
 
 /**
- * Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal are read by Noctorium itself, so the hosted player, which has
+ * Bandcamp, Spotify, Apple Music, Deezer and Tidal are read by Noctorium itself, so the hosted player, which has
  * none behind it, searches the other two.
  */
 const modes: [SearchState['mode'], string][] = HOSTED
   ? [['HYBRID', 'Both'], ['YOUTUBE_MUSIC', 'YouTube Music'], ['SOUNDCLOUD', 'SoundCloud'], ['YOUTUBE_VIDEO', 'YouTube videos']]
   : [
     ['HYBRID', 'All'], ['YOUTUBE_MUSIC', 'YouTube Music'], ['SOUNDCLOUD', 'SoundCloud'], ['YOUTUBE_VIDEO', 'YouTube videos'],
-    ['BANDCAMP', 'Bandcamp'], ['SPOTIFY', 'Spotify'], ['VK', 'VK Music'], ['APPLE_MUSIC', 'Apple Music'], ['DEEZER', 'Deezer'],
+    ['BANDCAMP', 'Bandcamp'], ['SPOTIFY', 'Spotify'], ['APPLE_MUSIC', 'Apple Music'], ['DEEZER', 'Deezer'],
     ['TIDAL', 'Tidal'],
   ];
 
@@ -75,7 +75,7 @@ export function Search() {
       <div className="desktop-search">
         <SearchBox autoFocus placeholder={HOSTED
           ? 'Artists, songs, albums and playlists, or !ytm, !sc for one service'
-          : 'Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one service'} />
+          : 'Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !am, !dz, !td for one service'} />
       </div>
       <Found />
     </>

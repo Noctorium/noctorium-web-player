@@ -7,7 +7,7 @@ import { HOSTED } from '../mode';
 import type { Provider } from '../types';
 import { freshRule, full, MAX_LIMIT, ORDER_LABELS, READY_MADE, RULE_LABELS, type SmartOrder, type SmartRule, type SmartRuleKind, type SmartRules } from '../smart';
 
-const SERVICES: Provider[] = ['YOUTUBE_MUSIC', 'SOUNDCLOUD', 'SPOTIFY', 'BANDCAMP', 'VK', 'APPLE_MUSIC', 'DEEZER', 'TIDAL', 'LOCAL'];
+const SERVICES: Provider[] = ['YOUTUBE_MUSIC', 'SOUNDCLOUD', 'SPOTIFY', 'BANDCAMP', 'APPLE_MUSIC', 'DEEZER', 'TIDAL', 'LOCAL'];
 
 /**
  * Makes a smart playlist, or changes one's rules: its name and the ready-made ones (when making one), every rule or

@@ -12,14 +12,14 @@ import { YouMenu } from './Account';
 import { closeNowPlaying } from '../ui';
 
 /**
- * Which service's rows Home shows, by core's names for them. Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal are
+ * Which service's rows Home shows, by core's names for them. Bandcamp, Spotify, Apple Music, Deezer and Tidal are
  * read by Noctorium, so the hosted player has only the two.
  */
 const filters = HOSTED
   ? [['all', 'Both services'], ['youtube_music', 'YouTube Music'], ['soundcloud', 'SoundCloud']]
   : [
     ['all', 'All services'], ['youtube_music', 'YouTube Music'], ['soundcloud', 'SoundCloud'], ['bandcamp', 'Bandcamp'],
-    ['spotify', 'Spotify'], ['vk', 'VK Music'], ['apple_music', 'Apple Music'], ['deezer', 'Deezer'], ['tidal', 'Tidal'],
+    ['spotify', 'Spotify'], ['apple_music', 'Apple Music'], ['deezer', 'Deezer'], ['tidal', 'Tidal'],
   ];
 
 /** As Noctorium greets, by the hour. */
@@ -36,7 +36,7 @@ export function Home() {
   const settings = usePart('settings');
   const queue = usePart('queue');
   const signedIn = settings?.youtube.status === 'connected' || settings?.soundcloud.status === 'connected' ||
-    settings?.spotifyConnected || !!settings?.vk?.connected || !!settings?.bandcamp?.username ||
+    settings?.spotifyConnected || !!settings?.bandcamp?.username ||
     !!settings?.appleMusic?.connected || !!settings?.deezer?.found || !!settings?.tidal?.connected;
   // Laid out as Noctorium's desktop app: the greeting, the chips, Settings, Your year and the picture on one row.
   if (settings?.desktopApp) return <DesktopHome />;

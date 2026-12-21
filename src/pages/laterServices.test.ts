@@ -11,7 +11,7 @@ import type { Playlist, Provider, Track } from '../types';
 /**
  * Apple Music, Deezer and Tidal in the page `noctorium web` serves: their names, marks and letters, their songs' like
  * keys and their albums and artists opened as playlists; their blocks in Settings under the beta warning, as Spotify's,
- * Bandcamp's and VK's now are, and YouTube Music's and SoundCloud's are not; the commands those send, as Noctorium
+ * Bandcamp's now are, and YouTube Music's and SoundCloud's are not; the commands those send, as Noctorium
  * answers them; and none of it in the hosted player, which has none of these accounts. The pages need a browser and
  * Noctorium behind them to be drawn, so they are read from their sources, as the settings' test reads them.
  */
@@ -44,7 +44,7 @@ describe('Apple Music, Deezer and Tidal', () => {
 
   it('keep their songs’ likes under their own keys, and offer no heart that would go nowhere', () => {
     expect(later.map((p) => likeKey(track(p)))).toEqual(['am:1001', 'dz:1001', 'td:1001']);
-    const ready = { keys: [], busy: [], soundCloudReady: true, youTubeReady: true, channels: [], spotifyReady: true, vkReady: true };
+    const ready = { keys: [], busy: [], soundCloudReady: true, youTubeReady: true, channels: [], spotifyReady: true };
     for (const provider of later) expect(canLike(ready, track(provider)), provider).toBe(false);
   });
 
@@ -70,18 +70,19 @@ describe('Apple Music, Deezer and Tidal', () => {
     // The hosted player searches YouTube and SoundCloud alone, and says whose the others are.
     const engine = sources['../hosted/engine.ts'];
     expect(engine).toContain("const SEARCHABLE = new Set<Search['mode']>(['HYBRID', 'YOUTUBE_MUSIC', 'SOUNDCLOUD', 'YOUTUBE_VIDEO']);");
-    expect(engine).toContain('Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal are searched by Noctorium on your computer or phone');
+    expect(engine).toContain('Bandcamp, Spotify, Apple Music, Deezer and Tidal are searched by Noctorium on your computer or phone');
   });
 });
 
 describe('their sign-ins in Settings', () => {
-  it('come after VK’s, each with its warning, and the warning is on every service in beta and on no other', () => {
+  it('come after Bandcamp’s, each with its warning, and the warning is on every service in beta and on no other', () => {
     const at = (text: string) => services.indexOf(text);
-    expect(at('<VkSettings')).toBeGreaterThan(0);
-    expect(at('<AppleMusicSettings')).toBeGreaterThan(at('<VkSettings'));
+    expect(at('<BandcampSettings')).toBeGreaterThan(0);
+    expect(at('<AppleMusicSettings')).toBeGreaterThan(at('<BandcampSettings'));
+    expect(services).not.toContain('VkSettings');
     expect(at('<DeezerSettings')).toBeGreaterThan(at('<AppleMusicSettings'));
     expect(at('<TidalSettings')).toBeGreaterThan(at('<DeezerSettings'));
-    for (const provider of ['SPOTIFY', 'BANDCAMP', 'VK', 'APPLE_MUSIC', 'DEEZER', 'TIDAL']) {
+    for (const provider of ['SPOTIFY', 'BANDCAMP', 'APPLE_MUSIC', 'DEEZER', 'TIDAL']) {
       expect(services, provider).toContain(`warning={betaWarning('${provider}', settings)}`);
     }
     expect(services).not.toContain("betaWarning('YOUTUBE_MUSIC'");
@@ -91,7 +92,7 @@ describe('their sign-ins in Settings', () => {
       expect(tag, row).not.toContain('warning=');
     }
     // Each block puts the warning on its sign-in's row, under the service's name.
-    for (const [name, row] of [['SpotifySettings', 'spotify'], ['BandcampSettings', 'bandcamp'], ['VkSettings', 'vk'], ['AppleMusicSettings', 'apple-music'], ['DeezerSettings', 'deezer'], ['TidalSettings', 'tidal']]) {
+    for (const [name, row] of [['SpotifySettings', 'spotify'], ['BandcampSettings', 'bandcamp'], ['AppleMusicSettings', 'apple-music'], ['DeezerSettings', 'deezer'], ['TidalSettings', 'tidal']]) {
       expect(block(name), name).toMatch(new RegExp(`<Row setting="${row}" title="[^"]+" warning=\\{warning\\}`));
     }
     expect(settings).toContain('<strong>{title}</strong>{warning && <BetaWarning text={warning} />}{detail && <small>{detail}</small>}');

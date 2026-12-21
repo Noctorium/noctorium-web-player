@@ -146,7 +146,6 @@ export const ENTRIES: Entry[] = [
   ], 'web'),
   e('services', 'bandcamp', 'Bandcamp collection', 'What you bought there and your wishlist, in the library.', ['collection', 'fan', 'purchases', 'wishlist', 'bandcamp account'], 'web'),
   e('services', 'bandcamp-genres', 'Bandcamp on Home', 'A row of Bandcamp’s best-sellers for each genre picked.', ['genres', 'best sellers', 'bestsellers'], 'web'),
-  e('services', 'vk', 'VK Music', 'Through a signed-in browser’s vk.ru session.', ['vkontakte', 'vk', 'sign in', 'login'], 'web'),
   e('services', 'apple-music', 'Apple Music', 'Signed in with a browser’s media-user-token cookie, for your library and Home.', ['apple', 'applemusic', 'itunes', 'sign in', 'login', 'cookie', 'media-user-token', 'token'], 'web'),
   e('services', 'apple-music-token', 'Apple Music developer token', 'A MusicKit developer token of your own, in place of the web player’s.', ['developer token', 'musickit', 'jwt'], 'web'),
   e('services', 'deezer', 'Deezer profile', 'A public Deezer profile’s playlists, loved tracks and albums, in the library.', ['deezer', 'profile', 'flow', 'loved tracks'], 'web'),

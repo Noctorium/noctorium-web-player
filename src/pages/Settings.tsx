@@ -10,7 +10,7 @@ import { go, useRoute } from '../router';
 import { SPEEDS, cls, providerName, speedName } from '../util';
 import { Badge, Confirm, Dialog, Prompt, QrDialog, Spinner, Switch } from '../components/Common';
 import { closeDialog, openDialog } from '../ui';
-import type { Account, AppleMusic, Bandcamp, Choice, Deezer, Playlist, Provider, Service, Settings, Spotify, Theme, Tidal, Vk } from '../types';
+import type { Account, AppleMusic, Bandcamp, Choice, Deezer, Playlist, Provider, Service, Settings, Spotify, Theme, Tidal } from '../types';
 import { followedAbout, sendSpotifyData } from '../spotifyWithoutSignIn';
 import { HOSTED } from '../mode';
 import { HostedAbout, HostedLibrary, HostedListenBrainz, HostedServices } from '../hosted/Settings';
@@ -546,7 +546,7 @@ function PlayerSettings({ settings }: { settings: Settings }) {
 }
 
 /** The services a badge style is shown by in its card. */
-const badgeSamples: Provider[] = ['YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'SOUNDCLOUD', 'SPOTIFY', 'BANDCAMP', 'VK', 'APPLE_MUSIC', 'DEEZER', 'TIDAL'];
+const badgeSamples: Provider[] = ['YOUTUBE_MUSIC', 'YOUTUBE_VIDEO', 'SOUNDCLOUD', 'SPOTIFY', 'BANDCAMP', 'APPLE_MUSIC', 'DEEZER', 'TIDAL'];
 
 function NowPlayingSettings() {
   const looks = useLooks();
@@ -726,7 +726,7 @@ function EngineSettings({ settings }: { settings: Settings }) {
 
 const bangModes: [SearchMode, string][] = HOSTED
   ? [['YOUTUBE_MUSIC', 'YouTube Music'], ['YOUTUBE_VIDEO', 'YouTube videos'], ['SOUNDCLOUD', 'SoundCloud'], ['HYBRID', 'Both']]
-  : [['YOUTUBE_MUSIC', 'YouTube Music'], ['YOUTUBE_VIDEO', 'YouTube videos'], ['SOUNDCLOUD', 'SoundCloud'], ['SPOTIFY', 'Spotify'], ['BANDCAMP', 'Bandcamp'], ['VK', 'VK Music'],
+  : [['YOUTUBE_MUSIC', 'YouTube Music'], ['YOUTUBE_VIDEO', 'YouTube videos'], ['SOUNDCLOUD', 'SoundCloud'], ['SPOTIFY', 'Spotify'], ['BANDCAMP', 'Bandcamp'],
     ['APPLE_MUSIC', 'Apple Music'], ['DEEZER', 'Deezer'], ['TIDAL', 'Tidal'], ['HYBRID', 'Every service']];
 
 function SearchSettings({ settings }: { settings: Settings }) {
@@ -760,7 +760,7 @@ function HybridSearch({ settings }: { settings: Settings }) {
     send('hybridSearch', { provider, on });
   };
   return (
-    <Row setting="hybrid-search" title="A search of every service asks" wide detail="Spotify only while its songs play on Spotify, VK once signed in, and Tidal through an app of your own. Apple Music, Deezer and Tidal are matched on YouTube Music to play, so a new Noctorium leaves them out.">
+    <Row setting="hybrid-search" title="A search of every service asks" wide detail="Spotify only while its songs play on Spotify, and Tidal through an app of your own. Apple Music, Deezer and Tidal are matched on YouTube Music to play, so a new Noctorium leaves them out.">
       <div className="chips" style={{ margin: 0 }}>
         {(settings.hybridServices ?? []).map((p) => (
           <button key={p} className={cls('chip', asked.includes(p) && 'on')} aria-pressed={asked.includes(p)} onClick={() => toggle(p)}>{providerName[p as Provider] ?? p}</button>
@@ -799,7 +799,6 @@ function ServicesSettings({ settings }: { settings: Settings }) {
         </Row>
       )}
       {settings.bandcamp && <BandcampSettings bandcamp={settings.bandcamp} warning={betaWarning('BANDCAMP', settings)} />}
-      {settings.vk && <VkSettings vk={settings.vk} warning={betaWarning('VK', settings)} />}
       {/* Searched, and their links opened, with nothing set up; what is set up adds the library and Home's rows. */}
       {settings.appleMusic && <AppleMusicSettings apple={settings.appleMusic} warning={betaWarning('APPLE_MUSIC', settings)} />}
       {settings.deezer && <DeezerSettings deezer={settings.deezer} warning={betaWarning('DEEZER', settings)} />}
@@ -832,7 +831,7 @@ function DeviceSettings({ settings }: { settings: Settings }) {
 function AboutSettings({ settings }: { settings: Settings }) {
   return (
     <>
-      <Row setting="about" title={`Noctorium ${settings.version}`} detail="YouTube Music, SoundCloud, Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal in one library. Free software under the GPL-3.0.">
+      <Row setting="about" title={`Noctorium ${settings.version}`} detail="YouTube Music, SoundCloud, Bandcamp, Spotify, Apple Music, Deezer and Tidal in one library. Free software under the GPL-3.0.">
         <button className="button small" onClick={() => send('checkUpdates')}>Check for updates</button>
         <button className="button small" onClick={() => send('diagnostics')}>Diagnostics</button>
         <a className="button small" href="https://github.com/Noctorium/noctorium-web-player" target="_blank" rel="noreferrer">Source <ExternalLink size={13} /></a>
@@ -990,34 +989,6 @@ function SpotifyDataImport({ spotify, how }: { spotify: Spotify; how: string }) 
         {spotify.dataExportLimits && <LimitsNote text={spotify.dataExportLimits} />}
       </div>
     </Row>
-  );
-}
-
-/**
- * VK, through a browser's vk.ru session: VK offers no music to other apps, so what that means is said before the
- * two cookies are asked for, every time. Core checks them with VK before keeping them.
- */
-function VkSettings({ vk, warning }: { vk: Vk; warning?: string }) {
-  const status = vk.checking ? 'Checking with VK…' : vk.connected ? `Signed in as ${vk.account}` : 'Not signed in';
-  return (
-    <Row setting="vk" title="VK Music" warning={warning} detail={<>
-      <span className={cls('status', vk.connected && !vk.checking && 'connected')}>{status}</span>
-      {vk.message ? ` · ${vk.message}` : !vk.connected ? ' · Through a signed-in browser’s vk.ru session; what that means is said first.' : ''}
-    </>}>
-      <button className="button small" disabled={vk.checking} onClick={() => openDialog(<VkSignIn notice={vk.notice} />)}>{vk.connected ? 'Sign in again' : 'Sign in'}</button>
-      {vk.connected && <button className="button small danger" onClick={() => openDialog(<Confirm title="Sign out of VK here?" detail="The session is forgotten on the computer running Noctorium; nothing changes at VK." action="Sign out" danger yes={() => send('signOut', { service: 'vk' })} />)}>Sign out</button>}
-    </Row>
-  );
-}
-
-function VkSignIn({ notice }: { notice: string[] }) {
-  const [text, setText] = useState('');
-  const sign = () => { closeDialog(); send('vkSignIn', { text: text.trim() }); };
-  return (
-    <Dialog title="Signing in to VK" buttons={<><button className="button" onClick={closeDialog}>Cancel</button><button className="button primary" disabled={!text.trim()} onClick={sign}>Sign in</button></>}>
-      {notice.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
-      <textarea className="field" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="p=…; remixsid=…" spellCheck={false} autoComplete="off" />
-    </Dialog>
   );
 }
 
