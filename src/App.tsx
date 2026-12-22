@@ -412,6 +412,8 @@ export function App() {
   const custom = useCustomise();
   // Laid out as Noctorium's desktop app: no top bar, since its Search, settings and account are on the pages.
   const desktop = !!useLive((l) => l.state.settings?.desktopApp);
+  const bar = useLive((l) => l.state.settings?.playerBarStyle) ?? 'INLINE';
+  const barOnTop = useLive((l) => l.state.settings?.desktop?.barPosition) === 'TOP';
   useButtonSounds();
 
   if (connection === 'unauthorised') {
@@ -428,7 +430,7 @@ export function App() {
   if (mini) return <><MiniPlayer /><MediaSession /></>;
 
   return (
-    <div className={cls('app', desktop && 'desktop')}>
+    <div className={cls('app', desktop && `desktop has-${bar.toLowerCase().replace('_', '-')}`, desktop && barOnTop && 'bar-on-top')}>
       <PagePicture />
       {!skin && <MotionCanvas motion={motionNow(custom)} withBeat={custom.motionWithBeat} />}
       {skin && <WindowTitle />}

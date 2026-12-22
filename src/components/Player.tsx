@@ -10,6 +10,8 @@ import { openArtistOf, opensArtist } from '../artists';
 import { SPEEDS, canLike, cls, formatTime, isLiked, speedName } from '../util';
 import { Cover, Spinner } from './Common';
 import { StartButton, TrayClock, taskbarMenu, useSkin } from './Skin';
+import { NoctoriumMark } from './Mark';
+import { pages } from '../sidebarPages';
 import { AddToPlaylist, TrackMenu } from './Tracks';
 import { VolumeButton, VolumeSlider } from './Volume';
 import { LikeIcon } from './LikeIcon';
@@ -409,8 +411,8 @@ export function PlayerBar() {
   const looks = useLooks();
   const settings = usePart('settings');
   // A front-end of the desktop app draws the bar the app draws, chosen in the app.
-  // shortcut: the app's other bars (Stacked, Slim, Spotlight, Floating, Island, Display, Taskbar) are drawn Inline here; give them their own when a front-end needs them.
   const playerBar = settings?.desktopApp ? (settings.playerBarStyle ?? 'INLINE') : looks.playerBar;
+  if (DESK_BARS.includes(playerBar)) return <DeskBar style={playerBar} />;
   if (settings?.desktopApp && !['CENTERED', 'TOOLBAR', 'TOOLBAR_2'].includes(playerBar)) return <InlineBar />;
   if (playerBar === 'TOOLBAR') return <ToolbarBar />;
   if (playerBar === 'TOOLBAR_2') return <Toolbar2Bar />;
@@ -531,12 +533,60 @@ function InlineBar() {
       <SeekBar playback={playback} />
       <div className="right">
         <Chips />
+        <button className="round-button" aria-label="Sleep timer" title="Sleep timer" onClick={(e) => openMenu(e, <SleepMenu />)}><Moon size={18} /></button>
         <button className="round-button" aria-label="Lyrics" onClick={() => openNowPlaying('lyrics')}><Mic2 size={18} /></button>
         <button className="round-button" aria-label="Queue" onClick={() => openNowPlaying('queue')}><ListMusic size={18} /></button>
         {!HOSTED && <button className="round-button" aria-label="Where it plays" onClick={(e) => openMenu(e, <OutputMenu />)}><MonitorSpeaker size={18} /></button>}
         <MiniButton />
         <VolumeButton />
         <VolumeSlider />
+      </div>
+    </footer>
+  );
+}
+
+/** The desktop app's bars drawn from one set of parts, each laid out by its class in styles.css. */
+export const DESK_BARS = ['STACKED', 'SLIM', 'SLIM_LEFT', 'SPOTLIGHT', 'FLOATING', 'ISLAND', 'DISPLAY', 'TASKBAR'];
+
+/** "2:35 / 4:09", for the bars whose seek bar is a thin line. */
+function Times() {
+  const playback = usePart('playback');
+  const position = usePosition(playback);
+  return <span className="desk-times">{formatTime(position)} / {formatTime(playback?.durationMs ?? 0)}</span>;
+}
+
+/** What the taskbar's Start opens: the app's pages. */
+function StartPages() {
+  return <>{pages.map(([id, title, Icon]) => <button key={id} onClick={() => { closeNowPlaying(); go(id === 'home' ? '/' : `/${id}`); }}><Icon size={17} /> {title}</button>)}</>;
+}
+
+function DeskBar({ style }: { style: string }) {
+  const playback = usePart('playback');
+  const track = playback?.track;
+  const slim = style.startsWith('SLIM');
+  const cover = style === 'SPOTLIGHT' && track?.artworkUrl;
+  return (
+    <footer className={cls('player desk-bar', `desk-${style.toLowerCase().replace('_', '-')}`)}>
+      {cover && <span className="desk-light" style={{ backgroundImage: `url("${cover}")` }} aria-hidden />}
+      {style === 'TASKBAR' && <button className="desk-start" onClick={(e) => openMenu(e, <StartPages />)}><NoctoriumMark /> Start</button>}
+      <Controls />
+      <NowSong like={false} />
+      <span className="desk-song-tools hide-small">
+        <LikeButton />
+        <button className="round-button" aria-label="Add to a playlist" title="Add to a playlist" disabled={!track}
+          onClick={(e) => track && openMenu(e, <AddToPlaylist track={track} />)}><Plus size={18} /></button>
+      </span>
+      <SeekBar playback={playback} times={slim || style === 'ISLAND' || style === 'TASKBAR' ? 'none' : 'ends'} />
+      {slim && <Times />}
+      <div className="right">
+        <Chips />
+        <button className="round-button" aria-label="Sleep timer" title="Sleep timer" onClick={(e) => openMenu(e, <SleepMenu />)}><Moon size={18} /></button>
+        <button className="round-button" aria-label="Lyrics" title="Lyrics" onClick={() => openNowPlaying('lyrics')}><Mic2 size={18} /></button>
+        <button className="round-button" aria-label="Queue" title="Queue" onClick={() => openNowPlaying('queue')}><ListMusic size={18} /></button>
+        <button className="round-button" aria-label="Where it plays" title="Where it plays" onClick={(e) => openMenu(e, <OutputMenu />)}><MonitorSpeaker size={18} /></button>
+        <MiniButton />
+        <VolumeButton />
+        {style === 'TASKBAR' && <TrayClock />}
       </div>
     </footer>
   );

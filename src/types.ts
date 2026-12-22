@@ -481,6 +481,8 @@ export interface Settings {
   desktopApp?: boolean;
   /** The desktop app's player bar, by PlayerBarStyle's name, for its front-ends. Missing before 0.71. */
   playerBarStyle?: string;
+  /** How the desktop app is set out, for its front-ends. Missing before 0.76. */
+  desktop?: { barPosition?: string };
   /** Carry on with similar songs when the queue runs out. */
   autoplay?: boolean;
   /**

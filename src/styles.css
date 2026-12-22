@@ -1337,6 +1337,7 @@ textarea.field { min-height: 130px; resize: vertical; font-family: ui-monospace,
 /* Noctorium's Inline bar (the desktop app's front-ends): one row, controls first, the seek bar taking the rest. */
 .player.inline-bar { display: flex; gap: 6px; padding: 0 14px; background: var(--bg); border-top-color: color-mix(in srgb, var(--accent) 22%, transparent); }
 .inline-bar .controls { gap: 2px; }
+.inline-bar .controls .play { background: var(--accent); color: var(--on-accent); }
 .inline-bar .inline-track-tools { display: flex; align-items: center; }
 .inline-bar .now { width: 230px; flex: none; margin: 0 6px 0 14px; gap: 10px; }
 .inline-bar .now .cover { width: 40px; border-radius: 7px; }
@@ -1345,6 +1346,117 @@ textarea.field { min-height: 130px; resize: vertical; font-family: ui-monospace,
 .inline-bar .seek { flex: 1; max-width: none; min-width: 120px; }
 .inline-bar .right { flex: none; }
 @media (max-width: 900px) { .inline-bar .now { width: 176px; } .inline-bar .inline-track-tools { display: none; } }
+
+/* The desktop app's page: the rail its whole height, the bar beside it, at the foot or on top. */
+@media (min-width: 861px) {
+.desktop .sidebar { grid-row: 1 / -1; }
+.desktop :is(.main, .player) { grid-column: 2; }
+.desktop .now-playing { left: var(--sidebar); }
+.desktop.bar-on-top { grid-template-rows: var(--player) minmax(0, 1fr); }
+.desktop.bar-on-top .main { grid-row: 2; }
+.desktop.bar-on-top .player { grid-row: 1; border-top: 0; border-bottom: 1px solid var(--line); }
+.desktop.bar-on-top .now-playing { inset: var(--player) 0 0 var(--sidebar); }
+.desktop.bar-on-top .notices { bottom: 16px; }
+.desktop:is(.has-inline, .has-toolbar, .has-toolbar-2) { --player: 72px; }
+.has-stacked { --player: 98px; }
+.has-slim, .has-slim-left { --player: 56px; }
+.has-spotlight { --player: 120px; }
+.has-floating { --player: 84px; }
+.has-island { --player: 72px; }
+.has-display { --player: 76px; }
+.has-taskbar { --player: 52px; }
+
+/* Its other bars, each a set of the same parts: controls, song, song tools, seek bar, tools. */
+.player.desk-bar { display: flex; gap: 8px; padding: 0 16px; background: var(--bg); }
+.desk-bar .controls { gap: 2px; flex: none; }
+.desk-bar .controls .play { background: var(--accent); color: var(--on-accent); }
+.desk-bar .now { gap: 10px; }
+.desk-bar .now .cover { width: 44px; border-radius: 8px; }
+.desk-bar .now .title { font-size: 13px; }
+.desk-bar .now .artist { font-size: 11px; }
+.desk-bar .right { flex: none; gap: 2px; }
+.desk-bar .seek { max-width: none; }
+.desk-bar .desk-song-tools { display: flex; flex: none; }
+.desk-times { flex: none; font-size: 12px; color: var(--subtext); font-variant-numeric: tabular-nums; }
+
+/* Stacked: the seek bar the bar's whole width, everything else under it. */
+.player.desk-stacked { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0 10px; padding: 8px 16px; background: var(--panel); }
+.desk-stacked .seek { grid-area: 1 / 1 / 2 / -1; }
+.desk-stacked .now { grid-area: 2 / 1; }
+.desk-stacked .desk-song-tools { grid-area: 2 / 2; }
+.desk-stacked .controls { grid-area: 2 / 3; }
+.desk-stacked .right { grid-area: 2 / 4; }
+
+/* Slim: a line along the top edge, and one row under it. */
+.desk-bar:is(.desk-slim, .desk-slim-left) .seek { position: absolute; inset: -9px 0 auto; height: 18px; }
+.desk-bar:is(.desk-slim, .desk-slim-left) .now { flex: 1; }
+.desk-bar:is(.desk-slim, .desk-slim-left) .now .cover { width: 34px; border-radius: 6px; }
+.desk-bar:is(.desk-slim, .desk-slim-left) .controls .play { width: 34px; height: 34px; }
+.desk-slim .now { order: -1; }
+.desk-slim .desk-times { order: -1; }
+
+/* Spotlight: tall, in the cover's light, with a big cover. */
+.player.desk-spotlight { display: grid; grid-template: 1fr auto / auto minmax(0, 1fr) auto auto; gap: 0 16px; padding: 14px 18px; background: var(--panel); overflow: hidden; }
+.desk-light { position: absolute; inset: -60px 45% -60px -60px; background-size: cover; background-position: center; filter: blur(50px); opacity: .5; mask-image: linear-gradient(to right, #000, transparent); }
+.desk-bar.desk-spotlight > :not(.desk-light) { position: relative; }
+.desk-spotlight .now { grid-area: 1 / 1 / 2 / 3; align-self: end; padding-left: 108px; }
+.desk-bar.desk-spotlight > .now { position: static; }
+.desk-spotlight .now .cover { width: 92px; position: absolute; left: 18px; top: 14px; border-radius: 12px; }
+.desk-spotlight .now .title { font-size: 19px; }
+.desk-spotlight .now .artist { font-size: 13px; }
+.desk-spotlight .seek { grid-area: 2 / 1 / 3 / 3; padding-left: 108px; }
+.desk-spotlight .controls { grid-area: 1 / 3 / -1 / 4; }
+.desk-spotlight .controls .play { width: 52px; height: 52px; }
+.desk-spotlight .right { grid-area: 1 / 4 / -1 / 5; }
+.desk-spotlight .desk-song-tools { display: none; }
+
+/* Floating and Island: over the page, which goes on behind them. */
+.desktop:is(.has-floating, .has-island) .main { grid-row: 1 / -1; }
+.desktop:is(.has-floating, .has-island) .content { padding-bottom: calc(var(--player) + 24px); }
+.desktop.bar-on-top:is(.has-floating, .has-island) .content { padding-top: calc(var(--player) + 12px); padding-bottom: 24px; }
+.desktop:is(.has-floating, .has-island) .now-playing { inset: 0 0 0 var(--sidebar); padding-bottom: calc(var(--player) + 16px); }
+.player.desk-floating { margin: 8px 12px 12px; border: 1px solid var(--line); border-radius: 32px; background: var(--card); box-shadow: var(--shadow); }
+.desk-floating .now { width: 210px; flex: none; margin-left: 8px; }
+.desk-floating .desk-song-tools { order: 0; }
+.desk-floating .seek { flex: 1; min-width: 100px; }
+.player.desk-island { justify-self: center; width: 420px; max-width: calc(100% - 24px); height: 54px; margin: 8px 0; padding: 0 8px 4px; border: 1px solid var(--line); border-radius: 27px; background: var(--card); box-shadow: var(--shadow); transition: width .22s; }
+.desk-island .now { flex: 1; order: -1; }
+.desk-island .now .cover { width: 38px; border-radius: 50%; }
+.desk-island .controls .play { width: 36px; height: 36px; }
+.desk-island .seek { position: absolute; left: 26px; right: 26px; bottom: -6px; width: auto; height: 18px; }
+.desk-island :is(.right, .desk-song-tools), .desk-island .controls .hide-small { display: none; }
+.desk-island:is(:hover, :focus-within) { width: 820px; }
+.desk-island:is(:hover, :focus-within) :is(.right, .desk-song-tools) { display: flex; }
+.desk-island:is(:hover, :focus-within) .controls .hide-small { display: grid; }
+
+/* Display: the song in a panel of its own in the middle, as an old player's screen. */
+.player.desk-display { display: grid; grid-template: 1fr auto / 1fr minmax(260px, 460px) 1fr; gap: 0 14px; padding: 7px 16px; }
+.desk-display::before { content: ''; grid-area: 1 / 2 / -1 / 3; align-self: stretch; border-radius: 9px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, var(--accent) 12%); }
+.desk-display .controls { grid-area: 1 / 1 / -1 / 2; justify-self: start; }
+.desk-display .now { grid-area: 1 / 2; padding: 4px 36px 0 70px; text-align: center; position: relative; }
+.desk-display .now .words { flex: 1; }
+.desk-display .now .cover { position: absolute; left: 0; top: 0; width: 60px; border-radius: 9px 0 0 9px; }
+.desk-display .seek { grid-area: 2 / 2; padding: 0 6px 2px 64px; position: relative; gap: 2px; }
+.desk-display .desk-song-tools { grid-area: 1 / 2; justify-self: end; z-index: 1; }
+.desk-display .desk-song-tools :last-child { display: none; }
+.desk-display .right { grid-area: 1 / 3 / -1 / 4; }
+
+/* Taskbar: Start, a quick launch, the song as a pressed button, and a tray with the clock. */
+.player.desk-taskbar { padding: 0 6px; background: color-mix(in srgb, var(--panel) 40%, var(--card)); }
+.desk-start { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 20%, transparent); border: 1px solid var(--line); color: var(--text); font-weight: 700; flex: none; }
+.desk-start :is(img, svg) { width: 20px; height: 20px; border-radius: 5px; }
+.desk-taskbar .controls .play { width: 34px; height: 34px; }
+.desk-taskbar .now { width: 270px; flex: 0 1 auto; height: 40px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: color-mix(in srgb, var(--text) 10%, transparent); order: 1; }
+.desk-taskbar .now .cover { width: 28px; border-radius: 5px; }
+.desk-taskbar .seek { flex: 1; min-width: 60px; order: 2; }
+.desk-taskbar .right { order: 3; height: 40px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 35%, transparent); }
+.desk-taskbar .tray-clock { font-size: 12px; padding: 0 4px 0 10px; }
+}
+/* A narrow window has the page's one row, whichever bar is chosen. */
+@media (max-width: 860px) { .desktop-sidebar { display: none; } .desk-bar { justify-content: space-between; } .desk-bar :is(.seek, .desk-song-tools), .desk-bar > :is(.desk-light, .desk-start, .desk-times) { display: none; } .desk-bar .controls { order: 2; } .desk-bar .controls .play { background: var(--accent); color: var(--on-accent); } }
+/* Beside the rail, the Inline bar has less room than the whole width it once had. */
+@media (max-width: 1500px) { .desktop .inline-bar :is(.volume, .output-chip) { display: none; } }
+@media (max-width: 1100px) { .desk-bar .desk-song-tools, .desk-bar .output-chip { display: none; } .desk-stacked { grid-template-columns: minmax(0, 1fr) 0 auto minmax(0, 1fr) !important; } }
 /* The desktop app's Library: a header row, liked songs as wide cards, then playlists as rows (Noctorium's LibraryList). */
 .desktop-library-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
 .app-liked { grid-template-columns: repeat(auto-fill, minmax(280px, 520px)); margin: 6px 0 16px; }

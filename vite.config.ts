@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 /*
  * In development the page is served by Vite and everything under /api goes to a `noctorium web` already
  * running on this computer, so the page can be worked on against a real library and a real queue.
+ * NOCTORIUM_PORT=7320 has the desktop app's page instead, as its front-ends show it.
  *
  * `--mode hosted` builds the hosted player instead, the one on Vercel, which has no Noctorium behind it; see
  * src/hosted/. `npm run dev:hosted` runs that one against `vercel dev` on :3000 for its API.
@@ -29,7 +30,7 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       '/api': mode === 'hosted'
         ? { target: 'http://127.0.0.1:3000', changeOrigin: false }
-        : { target: 'http://127.0.0.1:7300', ws: true, changeOrigin: false },
+        : { target: `http://127.0.0.1:${process.env.NOCTORIUM_PORT ?? 7300}`, ws: true, changeOrigin: false },
     },
   },
 }));

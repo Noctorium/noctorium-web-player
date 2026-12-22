@@ -8,10 +8,11 @@ import { PLAYER_BARS } from '../base/looks';
  * order the desktop has them. Read from the sources, as the icons' test reads them, since the page's parts need a
  * browser and Noctorium behind them to be drawn.
  */
-const sources = import.meta.glob(['./Player.tsx', './LookPreviews.tsx', '../App.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sources = import.meta.glob(['./Player.tsx', './LookPreviews.tsx', '../App.tsx', '../styles.css'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const player = sources['./Player.tsx'];
 const previews = sources['./LookPreviews.tsx'];
 const app = sources['../App.tsx'];
+const styles = sources['../styles.css'];
 
 /** The source of the function [name] in Player.tsx, up to the next one. */
 function body(name: string): string {
@@ -36,6 +37,16 @@ describe('the player bars', () => {
       expect(body('PlayerBar'), name).toContain(`playerBar === '${name}'`);
       expect(previews, name).toContain(`name === '${name}'`);
       expect(app, name).toContain(`looks.playerBar === '${name}'`);
+    }
+  });
+
+  it('draw every one of the desktop app’s other bars as itself, each with a height of its own', () => {
+    const bars = [...player.matchAll(/DESK_BARS = \[([^\]]+)\]/g)][0][1].match(/[A-Z_]+/g)!;
+    expect(bars).toEqual(['STACKED', 'SLIM', 'SLIM_LEFT', 'SPOTLIGHT', 'FLOATING', 'ISLAND', 'DISPLAY', 'TASKBAR']);
+    for (const bar of bars) {
+      const name = bar.toLowerCase().replace('_', '-');
+      expect(styles, bar).toMatch(new RegExp(`\\.has-${name}[ ,][^}]*--player:`));
+      expect(styles, bar).toContain(`.desk-${name}`);
     }
   });
 
