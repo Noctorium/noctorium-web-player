@@ -101,7 +101,7 @@ export class HostedRoom {
     const controls = this.isHost && !v?.room.everyone ? 'You have the controls. Anyone can add songs.'
       : this.mayControl ? 'Everyone has the controls.' : 'The host has the controls. You can add songs.';
     this.emit({
-      says: !v ? (this.busy ? 'Joining…' : 'Hear the same song at the same moment as your friends.') : this.live ? `${who} ${controls}${v.room.party ? ' Party: guests add songs from the code.' : ''}` : 'Reconnecting to the room…',
+      says: !v ? (this.busy ? 'Joining…' : 'Hear the same song at the same moment as your friends.') : this.live ? `${who} ${controls}${v.room.party ? ' Party: friends add songs from the code.' : ''}` : 'Reconnecting to the room…',
       code: v?.code, link: v && `${LISTEN}/${v.code}`, members: v?.members.map((m) => ({ ...m, avatar: m.avatar ?? undefined })) ?? [],
       isHost: this.isHost, mayControl: this.mayControl, everyone: v?.room.everyone ?? true, busy: this.busy, message: this.message,
       party: !!v?.room.party, partyLink: v?.room.party ? `${LISTEN}/party/${v.code}` : undefined,

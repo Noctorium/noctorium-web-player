@@ -559,7 +559,7 @@ export interface Together {
   everyone: boolean;
   busy: boolean;
   message?: string;
-  /** A party, and the page its guests add songs from: what the QR code says. */
+  /** A party, and the page friends add songs from: what the QR code says. */
   party?: boolean;
   partyLink?: string;
 }

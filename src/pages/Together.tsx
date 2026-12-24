@@ -40,7 +40,7 @@ export function TogetherPage() {
           )}
           {together.isHost && (
             <div className="setting">
-              <div className="label"><strong>Party</strong><small>Guests add songs from their phone’s browser, with no app or account.</small></div>
+              <div className="label"><strong>Party</strong><small>Friends with a Noctorium account add songs from their phone’s browser, no app needed.</small></div>
               <Switch on={!!together.party} change={(on) => send('roomParty', { on })} label="Party" />
             </div>
           )}
