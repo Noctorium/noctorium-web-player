@@ -257,3 +257,6 @@
 .theme-colours input { width: 34px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
 .day-and-night, .picture-sliders { display: flex; flex-wrap: wrap; gap: 10px 16px; width: 100%; }
 .day-and-night label, .picture-sliders label { display: grid; gap: 5px; font-size: 13px; color: var(--subtext); flex: 1 1 160px; }
+
+/* How a line in another script sounds, in Latin letters. */
+.lyrics-letters { display: block; font-size: 0.65em; font-weight: 500; opacity: 0.8; }

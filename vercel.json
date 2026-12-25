@@ -3,6 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build:hosted",
   "outputDirectory": "dist",
+  "functions": {
+    "api/letters.ts": { "includeFiles": "node_modules/kuromoji/dict/**" }
+  },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],

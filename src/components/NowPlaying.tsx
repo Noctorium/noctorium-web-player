@@ -15,6 +15,7 @@ import { lyricsStyle } from '../pages/MoreSettings';
 import { PlaylistLayout } from './PlaylistLayout';
 import { VolumeButton } from './Volume';
 import { sung } from '../karaoke';
+import { useLetters } from '../letters';
 import { useCustomise } from '../customise';
 import { MotionCanvas } from './Motion';
 
@@ -150,6 +151,7 @@ export function LyricsPanel() {
 
   const source = lyrics?.sources.find((s) => s.provider === lyrics.selected);
   const lines = source?.lines ?? [];
+  const letters = useLetters(lines);
   const active = useMemo(() => {
     if (!source?.synced) return -1;
     let index = -1;
@@ -177,7 +179,9 @@ export function LyricsPanel() {
           </button>
         ))}
         {track && <button className="chip" aria-label="Ask again" onClick={() => send('lyrics', { track, force: true })}><RefreshCw size={13} /></button>}
+        {letters.offered && <button className={cls('chip', letters.on && 'on')} aria-pressed={letters.on} title="How the words sound, under each line" onClick={letters.change}>Latin letters</button>}
       </div>
+      {letters.failed && <p className="faint" role="status" style={{ fontSize: 12, margin: '4px 14px' }}>The letters could not be fetched.</p>}
       {lyrics?.loading && !lines.length ? (
         <div style={{ display: 'grid', placeItems: 'center', padding: 50 }}><Spinner /></div>
       ) : lines.length ? (
@@ -186,6 +190,7 @@ export function LyricsPanel() {
             <p key={i} data-line={i} className={cls(i === active && 'active', i < active && 'sung')}
               onClick={() => { if (source?.synced && line.startMs != null) send('seek', { positionMs: line.startMs }); }}>
               {i === active && words ? <Sung text={line.text} count={sung(line, lines[i + 1]?.startMs, position)} /> : line.text || '♪'}
+              {letters.lines?.[i] && <small className="lyrics-letters">{letters.lines[i]}</small>}
             </p>
           ))}
           {source?.attribution && <p className="faint" style={{ fontSize: 12, fontWeight: 400 }}>{source.attribution}</p>}
