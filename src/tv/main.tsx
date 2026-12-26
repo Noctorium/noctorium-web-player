@@ -14,6 +14,9 @@ window.open = () => null;
 
 live.start();
 
+// The Samsung app, whose frame this is in, shows its own message until it hears that the page runs.
+if (window.parent !== window) window.parent.postMessage({ noctorium: 'ready' }, '*');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Tv />
