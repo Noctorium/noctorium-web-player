@@ -133,7 +133,9 @@ export function Tv() {
   }, []);
 
   const back = () => {
-    if (starting || setup) return;
+    // The app around this page, on a Samsung TV, closes itself: Back on the first page leaves an app there.
+    const leave = () => { if (window.parent !== window) window.parent.postMessage({ noctorium: 'exit' }, '*'); };
+    if (starting || setup) return leave();
     if (list) {
       const under = opened[opened.length - 2];
       if (under && 'key' in under) send('openPlaylist', { key: under.key });
@@ -141,8 +143,7 @@ export function Tv() {
       const at = from.current.pop() ?? -1;
       requestAnimationFrame(() => focusOn(document.querySelectorAll<HTMLElement>('.page button')[at]));
     } else if (page !== 'home') go('home');
-    // The app around this page, on a Samsung TV, closes itself: Back on the first page leaves an app there.
-    else if (window.parent !== window) window.parent.postMessage({ noctorium: 'exit' }, '*');
+    else leave();
   };
   const screen = starting ? 'start' : setup ? 'setup' : list ? JSON.stringify(list) : page;
   useRemote(back, screen);
