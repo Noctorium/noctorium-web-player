@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Disc3, Headphones, Heart, Home as HomeIcon, Library as LibraryIcon, ListMusic, Mic2, Music2, Pause, Play, Radio, Repeat, Repeat1,
+  Disc3, Headphones, Heart, Home as HomeIcon, Library as LibraryIcon, ListMusic, Mic2, Pause, Play, Radio, Repeat, Repeat1,
   Search as SearchIcon, Settings as SettingsIcon, Shuffle, SkipBack, SkipForward,
 } from '../icons';
 import { live, send, useLive, usePart } from '../live';
@@ -14,7 +14,7 @@ import type { Playback, Playlist, Track } from '../types';
 import { bigArtwork, cls, formatTime, isArtist, isLiked } from '../util';
 import { focusFirst, focusOn, moveFocus } from './focus';
 import { pressed } from './keys';
-import { Card, Code, Keyboard, Pill, Row, Song, usePosition, useSome } from './pieces';
+import { Card, Code, Cover, Keyboard, Pill, Row, Song, usePosition, useSome } from './pieces';
 import { Languages, Start, SystemSettings, useSystem, Wifi } from './System';
 import { t, useLanguage } from './words';
 
@@ -54,7 +54,7 @@ function useTheme() {
 
 /**
  * The remote, for every screen: the arrows move, OK presses, Back is [back]'s, and the player's own keys always work.
- * And the focus is never nowhere: on a new page it goes to the page's first button as soon as there is one.
+ * And the focus is never nowhere: on a new page it goes to the button the page starts on as soon as that is there.
  */
 function useRemote(back: () => void, screen: string) {
   const waiting = useRef(true);
@@ -66,7 +66,8 @@ function useRemote(back: () => void, screen: string) {
       const press = pressed(e, !!document.querySelector('[data-typing]'));
       if (!press || e.ctrlKey || e.altKey || e.metaKey) return;
       if (press.act !== 'ok') e.preventDefault();
-      if (press.move) { waiting.current = false; moveFocus(press.move); return; }
+      waiting.current = false;
+      if (press.move) { moveFocus(press.move); return; }
       const playback = live.state.playback;
       const seek = (by: number) => playback?.track && send('seek', { positionMs: Math.min(Math.max(0, playback.positionMs + performance.now() - live.playbackAt + by), playback.durationMs - 500) });
       const playing = playback?.status === 'playing';
@@ -88,8 +89,11 @@ function useRemote(back: () => void, screen: string) {
     };
     const settle = () => {
       const lost = !document.activeElement || document.activeElement === document.body || document.activeElement.tagName === 'IFRAME';
-      if (!lost && !waiting.current) return;
-      if (document.querySelector('.page button:not(:disabled)')) { waiting.current = false; focusFirst(); } else if (lost) focusFirst();
+      if (lost) waiting.current = true;
+      if (!waiting.current) return;
+      focusFirst();
+      // A list may still be on its way: until its first line is there, or a key is pressed, that is where to go.
+      if (document.querySelector('.page button[data-first]:not(:disabled)')) waiting.current = false;
     };
     // YouTube's page taking the focus: taken back at once, or the arrows would go to it.
     const away = () => window.setTimeout(settle, 0);
@@ -378,6 +382,8 @@ function NowPlaying({ go, openArtist }: { go: (page: PageId) => void; openArtist
   const track = playback?.track;
   if (!playback || !track) return <><h1>{t('Now playing')}</h1><Note>{t('Nothing is playing.')}</Note></>;
   const playing = playback.status === 'playing';
+  // A radio station has no length, no lyrics and nothing to like.
+  const station = (track.provider as string) === 'RADIO';
   const liked = isLiked(likes, track);
   const next = queue?.tracks[queue.currentIndex + 1] ?? queue?.suggestions?.[0];
   const art = bigArtwork(track.artworkUrl, 720);
@@ -386,15 +392,15 @@ function NowPlaying({ go, openArtist }: { go: (page: PageId) => void; openArtist
   );
   return (
     <div className={cls('now', words && 'with-lyrics')}>
-      {art && <img className="backdrop" src={art} alt="" />}
+      {art && <img className="backdrop" key={art} src={art} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
       <div className={cls('now-art', HOSTED && isYouTube(track) && 'video')}>
-        {HOSTED && isYouTube(track) ? <div className="yt-slot" /> : art ? <img src={art} alt="" /> : <span className="cover"><Music2 size={64} /></span>}
+        {HOSTED && isYouTube(track) ? <div className="yt-slot" /> : <Cover url={track.artworkUrl} size={720} />}
       </div>
       <div className="now-text">
         <h1>{track.title}</h1>
-        <button type="button" className="artist" onClick={() => openArtist(track)}>{track.artistLine}</button>
+        {station ? <p className="quiet">{track.artistLine}</p> : <button type="button" className="artist" onClick={() => openArtist(track)}>{track.artistLine}</button>}
         {track.album && <p className="quiet">{track.album.title}</p>}
-        <Progress />
+        {station ? <p className="live">{playback.status === 'resolving' ? t('Loading…') : t('Live')}</p> : <Progress />}
         {playback.status === 'error' && <p className="bad">{playback.error ?? t('This song couldn’t be played.')}</p>}
         <div className="row controls">
           {round(t('Shuffle'), <Shuffle />, () => send('shuffle'), queue?.shuffle)}
@@ -402,11 +408,11 @@ function NowPlaying({ go, openArtist }: { go: (page: PageId) => void; openArtist
           {round(playing ? t('Pause') : t('Play'), playing ? <Pause /> : <Play />, () => send('toggle'), false, true)}
           {round(t('Next song'), <SkipForward />, () => send('next'))}
           {round(t('Repeat'), queue?.repeat === 'one' ? <Repeat1 /> : <Repeat />, () => send('repeat'), !!queue && queue.repeat !== 'off')}
-          {round(liked ? t('Unlike') : t('Like'), <Heart fill={liked ? 'currentColor' : 'none'} />, () => send('like', { track }), liked)}
-          {round(t('Lyrics'), <Mic2 />, () => setWords(!words), words)}
+          {!station && round(liked ? t('Unlike') : t('Like'), <Heart fill={liked ? 'currentColor' : 'none'} />, () => send('like', { track }), liked)}
+          {!station && round(t('Lyrics'), <Mic2 />, () => setWords(!words), words)}
         </div>
         {next && !words && <button type="button" className="artist next" onClick={() => go('queue')}>{t('Up next: {0} · {1}', next.title, next.artistLine)}</button>}
-        {words && <Lyrics track={track} />}
+        {words && !station && <Lyrics track={track} />}
       </div>
     </div>
   );

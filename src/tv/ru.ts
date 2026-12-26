@@ -44,6 +44,7 @@ export const russian: Record<string, string> = {
   Library: 'Медиатека',
   Like: 'Нравится',
   'Listen together': 'Слушать вместе',
+  Live: 'В эфире',
   'Loading Home…': 'Загрузка главной…',
   'Loading…': 'Загрузка…',
   Look: 'Оформление',

@@ -34,7 +34,7 @@ const buttons = (within: ParentNode | null): HTMLElement[] =>
   within ? Array.from(within.querySelectorAll('button')).filter((b) => b.offsetWidth > 0 && !b.disabled) : [];
 
 export function focusOn(el: HTMLElement | null | undefined) {
-  if (!el) return;
+  if (!el || el === document.activeElement) return;
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: el.closest('.side') ? 'nearest' : 'center', inline: 'center', behavior: 'smooth' });
 }

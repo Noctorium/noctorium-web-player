@@ -9,11 +9,12 @@ import { t } from './words';
 /* The parts the TV's screens share: covers, cards, song lines, the keyboard and a code for the phone. */
 
 export function Cover({ url, size = 300 }: { url?: string; size?: number }) {
-  const [bad, setBad] = useState<string>();
-  const src = bigArtwork(url, size);
+  const [bad, setBad] = useState<string[]>([]);
+  // The large picture, or the one the service gave where it has no large one.
+  const src = [bigArtwork(url, size), url].find((u) => u && !bad.includes(u));
   return (
     <span className="cover">
-      {src && bad !== src ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBad(src)} /> : <Music2 size={28} />}
+      {src ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBad([...bad, src])} /> : <Music2 size={28} />}
     </span>
   );
 }
