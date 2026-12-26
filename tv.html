@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href="/noctorium.png" />
+    <title>Noctorium TV</title>
+    <script>
+      // What a 2020 TV's browser (Chrome 69) lacks of what the page and its libraries call, before any of it runs.
+      (function () {
+        if (typeof globalThis === 'undefined') window.globalThis = window;
+        function add(on, name, make) { if (!on[name]) Object.defineProperty(on, name, { value: make, configurable: true, writable: true }); }
+        function at(n) { n = Math.trunc(n) || 0; return this[n < 0 ? this.length + n : n]; }
+        add(Array.prototype, 'at', at);
+        add(String.prototype, 'at', at);
+        add(Object, 'fromEntries', function (entries) { var out = {}; Array.from(entries).forEach(function (e) { out[e[0]] = e[1]; }); return out; });
+        add(Object, 'hasOwn', function (of, key) { return Object.prototype.hasOwnProperty.call(of, key); });
+        add(String.prototype, 'replaceAll', function (from, to) {
+          return from instanceof RegExp ? this.replace(from, to) : this.split(from).join(typeof to === 'function' ? to(from) : to);
+        });
+        add(String.prototype, 'matchAll', function (pattern) {
+          var found = [], one, copy = new RegExp(pattern.source, pattern.flags);
+          while ((one = copy.exec(this))) { found.push(one); if (one[0] === '') copy.lastIndex++; }
+          return found[Symbol.iterator]();
+        });
+        add(Promise, 'allSettled', function (all) {
+          return Promise.all(Array.from(all).map(function (p) {
+            return Promise.resolve(p).then(function (value) { return { status: 'fulfilled', value: value }; }, function (reason) { return { status: 'rejected', reason: reason }; });
+          }));
+        });
+        add(window, 'queueMicrotask', function (run) { Promise.resolve().then(run); });
+        add(AbortSignal, 'timeout', function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; });
+        if (window.crypto &&!crypto.randomUUID) add(crypto, 'randomUUID', function () {
+          var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+          return Array.from(b).map(function (x, i) { return ([4, 6, 8, 10].indexOf(i) < 0 ? '' : '-') + ('0' + x.toString(16)).slice(-2); }).join('');
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/tv/main.tsx"></script>
+  </body>
+</html>

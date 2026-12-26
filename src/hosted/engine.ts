@@ -561,7 +561,8 @@ export class HostedEngine {
         return this.radioFrom(`${mood.label} radio`, undefined, () => this.radioFromSearch(mood.search, true));
       }
       case 'notForRadio': if (track) return this.notForRadio(track); return;
-      case 'voiceDown': this.prefs.voiceDown = Math.max(0, Math.min(100, Math.round(Number(c.percent) || 0))); this.savePrefs(); audio.command({ command: 'voiceDown', generation: this.generation, percent: this.prefs.voiceDown }); return this.emitSettings(); this.prefs.radioMix = Math.max(0, Math.min(100, Number(c.percent) || 0)); this.savePrefs(); return this.emitSettings();
+      case 'voiceDown': this.prefs.voiceDown = Math.max(0, Math.min(100, Math.round(Number(c.percent) || 0))); this.savePrefs(); audio.command({ command: 'voiceDown', generation: this.generation, percent: this.prefs.voiceDown }); return this.emitSettings();
+      case 'radioMix': this.prefs.radioMix = Math.max(0, Math.min(100, Number(c.percent) || 0)); this.savePrefs(); return this.emitSettings();
       case 'addToPlaylist': return this.addToPlaylist(c, track);
       case 'createPlaylist': {
         const title = String(c.title ?? '').trim();

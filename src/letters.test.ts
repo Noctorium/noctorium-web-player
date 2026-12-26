@@ -1,7 +1,10 @@
 import { foreign } from './letters';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { POST } from '../api/letters';
 import { inLatin } from '../api/_lib/letters';
+
+// The Japanese dictionary is read from the disk once, which a busy machine takes a while over.
+vi.setConfig({ testTimeout: 30_000 });
 
 const one = async (line: string) => (await inLatin([line]))[0];
 

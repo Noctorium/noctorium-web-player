@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "vite",
     "dev:hosted": "vite --mode hosted",
-    "build": "tsc --noEmit && vite build",
-    "build:hosted": "tsc --noEmit && tsc --noEmit -p api && vite build --mode hosted",
+    "build": "tsc --noEmit && vite build && vite build --mode tv",
+    "build:hosted": "tsc --noEmit && tsc --noEmit -p api && vite build --mode hosted && vite build --mode hosted-tv",
     "preview": "vite preview",
     "test": "vitest run"
   },

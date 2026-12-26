@@ -1,0 +1,134 @@
+/*
+ * The TV page. Every size follows the screen's width, so a 720p and a 4K TV show the same picture. Written for Chrome 69,
+ * a 2020 Samsung's: margins rather than gap in a flex row, no inset, aspect-ratio, clamp, :focus-visible or color-mix.
+ */
+:root { --page: #08070c; --raised: #16141f; --ink: #fff; --quiet: #b4afc4; --accent: #9d7bff; --on-accent: #000; --soft: rgba(255,255,255,.1); }
+html { font-size: 1.0416vw; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: 'Inter', 'Noto Sans', Roboto, 'Segoe UI', Arial, sans-serif; font-size: 1.05rem; overflow: hidden; cursor: default; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 2.2rem; line-height: 1.2; margin-bottom: 1rem; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; outline: none; cursor: pointer; }
+button:disabled { opacity: .45; }
+button b, button small, .at-side b, .at-side small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.quiet, small { color: var(--quiet); }
+.bad { color: #ff8a80; margin: .6rem 0; }
+.note { color: var(--quiet); font-size: 1.2rem; line-height: 1.45; margin: .8rem 0; max-width: 56rem; }
+.grow { flex: 1; }
+
+.tv { display: flex; height: 100vh; }
+.side { width: 17.6rem; flex: none; display: flex; flex-direction: column; padding: 1.8rem 1rem 1.4rem; background: var(--raised); }
+.brand { display: flex; align-items: center; font-size: 1.5rem; font-weight: 700; padding: 0 .8rem 1.2rem; }
+.brand img { width: 2rem; height: 2rem; margin-right: .7rem; }
+.side > button { display: flex; align-items: center; color: var(--quiet); border-radius: .8rem; padding: .72rem .9rem; margin-bottom: .3rem; font-size: 1.1rem; }
+.side > button svg { width: 1.4rem; height: 1.4rem; margin-right: .9rem; flex: none; }
+.side > button.on { color: var(--ink); background: var(--soft); }
+.at-side { padding: 0 .4rem; }
+.at-side small { font-size: .85rem; }
+/* At least the 200 by 200 pixels YouTube asks for, on a 720p TV too. */
+.yt-corner { height: 15.4rem; min-height: 200px; margin: 0 -.4rem .6rem; background: #000; }
+
+.page { flex: 1; min-width: 0; height: 100vh; overflow: hidden auto; padding: 2.2rem 2.6rem 4rem; scrollbar-width: none; }
+.page::-webkit-scrollbar, .row::-webkit-scrollbar, .lyrics::-webkit-scrollbar { display: none; }
+
+/* Where the remote is: always the ink's colour, whatever is under it. */
+.side > button:focus, button.pill:focus, button.line:focus, button.song:focus, button.key:focus, button.round:focus, button.artist:focus { background: var(--ink); color: var(--page); }
+.line:focus span, .song:focus small { color: inherit; opacity: .75; }
+
+.shelf { margin-top: 1.7rem; }
+.row { display: flex; overflow: auto hidden; margin: 0 -2.6rem 0 -.6rem; padding: .9rem 2.6rem .9rem .6rem; scrollbar-width: none; }
+.row > * { flex: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, 11.6rem); grid-gap: 1.6rem 1.3rem; padding: .9rem 0 .9rem 0; }
+.card { width: 11.6rem; }
+.row .card { margin-right: 1.3rem; }
+.card b { font-size: 1rem; font-weight: 500; margin-top: .7rem; }
+.card small { font-size: .88rem; margin-top: .15rem; }
+.cover { display: flex; align-items: center; justify-content: center; background: var(--raised); color: var(--quiet); border-radius: .8rem; overflow: hidden; }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.card .cover { width: 11.6rem; height: 11.6rem; transition: transform .12s; }
+.card.round .cover { border-radius: 50%; }
+.card.round b, .card.round small { text-align: center; }
+.card:focus .cover { transform: scale(1.06); box-shadow: 0 0 0 .22rem var(--ink); }
+
+.song { display: flex; align-items: center; width: 100%; border-radius: .8rem; padding: .55rem 1rem; margin-bottom: .2rem; }
+.song.on { background: var(--soft); }
+.song .number { width: 2.8rem; flex: none; }
+.song .cover { width: 3.2rem; height: 3.2rem; border-radius: .5rem; flex: none; }
+.song .words { flex: 1; min-width: 0; margin: 0 1.2rem; }
+.song b { font-weight: 500; font-size: 1.12rem; }
+
+.pills { display: flex; flex-wrap: wrap; margin-top: .4rem; margin-bottom: .4rem; }
+.row.pills { flex-wrap: nowrap; }
+.pill { display: inline-flex; align-items: center; background: var(--accent); color: var(--on-accent); border-radius: 3rem; padding: .7rem 1.5rem; margin: .3rem .8rem .3rem 0; font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
+.pill.plain { background: var(--soft); color: var(--ink); font-weight: 500; }
+.pill svg { width: 1.2rem; height: 1.2rem; margin-right: .6rem; }
+.swatch { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(128,128,128,.6); margin-right: .4rem; }
+.hold { position: relative; overflow: hidden; background: #b3261e; color: #fff; }
+.hold span { position: relative; }
+.hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ff5449; }
+.hold.holding i { width: 100%; transition: width 3s linear; }
+
+.group { margin-bottom: 2rem; }
+.lines { max-width: 60rem; }
+.line { display: flex; align-items: center; width: 100%; background: var(--soft); border-radius: .8rem; padding: .9rem 1.2rem; margin: .4rem 0; }
+.line b { flex: 1; min-width: 0; font-weight: 500; }
+.line span { color: var(--quiet); margin-left: 1rem; }
+.inside { padding: .4rem 0 1rem 1.4rem; }
+
+.typed { background: var(--raised); border-radius: .9rem; padding: 1rem 1.3rem; font-size: 1.6rem; min-height: 4rem; overflow: hidden; white-space: nowrap; }
+.typed i { display: inline-block; width: 2px; height: 1.5rem; background: var(--accent); margin-left: .2rem; vertical-align: middle; }
+.keys { display: flex; flex-wrap: wrap; margin-top: 1rem; max-width: 62rem; }
+.key { width: 4.6rem; height: 3.8rem; margin: 0 .5rem .5rem 0; border-radius: .7rem; background: var(--soft); font-size: 1.4rem; text-align: center; }
+.key.wide { width: auto; padding: 0 1.6rem; font-size: 1.15rem; }
+.key.done { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+.page-now { padding: 0; position: relative; overflow: hidden; }
+.now { height: 100%; display: flex; align-items: center; padding: 0 3.4rem; position: relative; }
+.backdrop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: .14; }
+.now-art { position: relative; flex: none; width: 24rem; height: 24rem; margin-right: 3rem; }
+.now-art img, .now-art .cover { width: 100%; height: 100%; object-fit: cover; border-radius: 1.2rem; }
+.yt-slot { width: 32rem; height: 18rem; margin-top: 3rem; background: #000; }
+.now-art.video { width: 32rem; }
+.now-text { position: relative; flex: 1; min-width: 0; }
+.now-text h1 { font-size: 2.5rem; margin: 0 0 .3rem; max-height: 2.4em; overflow: hidden; }
+.artist { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--quiet); font-size: 1.5rem; border-radius: .6rem; padding: .15rem .5rem; margin-left: -.5rem; }
+.artist.next { font-size: 1.1rem; margin-top: 1.2rem; }
+.controls { margin: 1rem 0 0 -.6rem; align-items: center; padding-right: .6rem; overflow: visible; }
+.round { width: 3.7rem; height: 3.7rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--soft); margin-right: .9rem; }
+.round svg { width: 1.6rem; height: 1.6rem; }
+.round.on { color: var(--accent); }
+.round.big { width: 4.8rem; height: 4.8rem; background: var(--accent); color: var(--on-accent); }
+.round.big svg { width: 2.1rem; height: 2.1rem; }
+.round:focus { transform: scale(1.1); }
+button.round.on:focus { color: var(--accent); }
+.seek { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 1.6rem; color: var(--quiet); }
+.progress { width: 100%; max-width: 60rem; height: .45rem; border-radius: 1rem; background: var(--soft); overflow: hidden; margin-bottom: .5rem; }
+.progress i { display: block; height: 100%; background: var(--accent); }
+.lyrics { position: relative; height: 17rem; margin-top: 1.4rem; overflow: hidden; scroll-behavior: smooth; }
+.lyrics p { font-size: 1.5rem; line-height: 1.4; padding: .35rem 0; opacity: .4; }
+.lyrics p.sung { opacity: 1; font-weight: 700; }
+.lyrics p.plain { opacity: .85; font-size: 1.2rem; }
+
+.room { display: flex; align-items: center; margin: 1rem 0; }
+.code { width: 15rem; height: 15rem; flex: none; margin-right: 2.4rem; border-radius: .8rem; overflow: hidden; background: #fff; }
+.code svg { display: block; width: 100%; height: 100%; }
+.big-code { font-size: 4rem; font-weight: 700; letter-spacing: .08em; color: var(--accent); margin-bottom: .6rem; }
+
+.gate { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--quiet); }
+.gate img { width: 7rem; height: 7rem; margin-bottom: 1rem; }
+.gate h1 { color: var(--ink); margin-bottom: .3rem; }
+.setup { padding: 4.5rem 7rem; }
+.setup .brand { padding: 0 0 2rem; }
+.setup .row { margin-right: -7rem; padding-right: 7rem; }
+.setup h1 { font-size: 2.8rem; }
+.setup > .pills { margin-top: 1.6rem; }
+.step { color: var(--accent); font-weight: 700; margin-bottom: .6rem; }
+
+.notices { position: fixed; right: 2rem; bottom: 2rem; z-index: 50; max-width: 34rem; }
+.notice { background: var(--ink); color: var(--page); border-radius: .8rem; padding: .9rem 1.3rem; margin-top: .6rem; }
+.notice.bad { background: #b3261e; color: #fff; }
+
+.yt-stage { position: fixed; z-index: 10; display: none; background: #000; }
+.yt-stage.on { display: block; }
+.yt-stage iframe { display: block; border: 0; width: 100%; height: 100%; }

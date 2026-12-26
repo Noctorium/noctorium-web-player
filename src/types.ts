@@ -123,6 +123,8 @@ export interface Search {
   activeSearchMode?: Search['mode'];
   /** What the search looks for: everything (MUSIC), or only PLAYLISTS. */
   kind?: 'MUSIC' | 'RADIO' | 'ARTISTS' | 'PLAYLISTS' | 'LYRICS' | 'USERS';
+  /** The radio stations found, while [kind] is RADIO. From 0.80 on; the hosted player finds none. */
+  stations?: Track[];
 }
 
 /** A row of an artist's page: Albums, Singles & EPs, Playlists, as the service has them. */
