@@ -55,6 +55,7 @@ export const russian: Record<string, string> = {
   'More songs': 'Ещё песни',
   'Move with the arrows, press OK to choose, and Back to go back.': 'Двигайтесь стрелками, OK — выбрать, «Назад» — вернуться.',
   'Needs a password': 'Нужен пароль',
+  'No internet yet. Home fills itself once there is.': 'Пока нет интернета. Главная загрузится сама, когда он появится.',
   'Network cable': 'Сетевой кабель',
   Next: 'Далее',
   'Next song': 'Следующая песня',

@@ -236,6 +236,7 @@ function Moods({ played }: { played: () => void }) {
 
 function Home({ open, played }: Going) {
   const home = usePart('home');
+  const offline = useSystem()?.online === false;
   const some = useSome(8);
   const rows = home ? home.sections.filter((s) => s.tracks.length || s.playlists.length) : [];
   return (
@@ -249,7 +250,7 @@ function Home({ open, played }: Going) {
           <Row title={s.title} subtitle={s.subtitle}><TrackCards tracks={s.tracks} origin="HOME" played={played} /><PlaylistCards playlists={s.playlists.slice(0, 30)} open={open} /></Row>
         </div>
       ))}
-      {!rows.length && <Note>{!home || home.loading ? t('Loading Home…') : home.error ?? t('Nothing here yet. Search for something to play.')}</Note>}
+      {!rows.length && <Note>{!home || home.loading ? t('Loading Home…') : offline ? t('No internet yet. Home fills itself once there is.') : home.error ?? t('Nothing here yet. Search for something to play.')}</Note>}
     </>
   );
 }
