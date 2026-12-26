@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextBox, type Box } from './focus';
 import { pressed } from './keys';
 import { russian } from './ru';
-import { fill } from './words';
+import { fill, language, setLanguage, startIn } from './words';
 
 const box = (left: number, top: number, width = 100, height = 100): Box => ({ left, top, right: left + width, bottom: top + height });
 
@@ -46,6 +46,17 @@ describe('the keys of a remote', () => {
 });
 
 describe('the words', () => {
+  it('starts in the language of the system, and keeps the one chosen on the page', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+    startIn('ru');
+    expect(language()).toBe('ru');
+    setLanguage('en');
+    startIn('ru');
+    expect(language()).toBe('en');
+    vi.unstubAllGlobals();
+  });
+
   it('puts the values in', () => expect(fill('Step {0} of {1}', [2, 4])).toBe('Step 2 of 4'));
 
   it('has every text in Russian, with the same values', () => {

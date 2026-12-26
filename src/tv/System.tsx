@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { live } from '../live';
 import { NoctoriumMark } from '../components/Mark';
 import { Keyboard, Pill } from './pieces';
-import { setLanguage, t, useLanguage, type Language } from './words';
+import { setLanguage, startIn, t, useLanguage, type Language } from './words';
 
 /*
  * Noctorium TV OS, as its page sees it: noctorium-tv-system, the small service beside Noctorium on the same machine,
@@ -44,6 +44,7 @@ let status: Status | undefined;
 const listeners = new Set<() => void>();
 async function refresh() {
   const said = await ask<Status>('/status').catch(() => undefined);
+  if (said && !status) startIn(said.language);
   if (said && JSON.stringify(said) !== JSON.stringify(status)) { status = said; listeners.forEach((l) => l()); }
 }
 if (key) { void refresh(); setInterval(refresh, 10_000); }

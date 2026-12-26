@@ -23,6 +23,12 @@ export function setLanguage(to: Language) {
   listeners.forEach((l) => l());
 }
 
+/** The language of the system the page is on, unless one was chosen on the page. */
+export function startIn(system: Language) {
+  try { if (localStorage.getItem(KEPT)) return; } catch { /* Nothing chosen. */ }
+  setLanguage(system);
+}
+
 export function useLanguage(): Language {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, language);
 }
