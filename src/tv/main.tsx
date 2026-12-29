@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { live } from '../live';
+import { pageGiven } from './System';
 import { Tv } from './Tv';
 import './tv.css';
 
@@ -9,8 +10,8 @@ import './tv.css';
  * remote. Shown by Noctorium's Samsung app from the hosted player, and by Noctorium TV OS from the Noctorium on it.
  */
 
-// A TV has no second tab: a sign-in's page is shown as a code for the phone instead (Tv.tsx), and never opened here.
-window.open = () => null;
+// A TV has no second tab: a sign-in's page is a code for the phone, or takes the whole screen on Noctorium TV OS.
+window.open = (url) => { pageGiven(String(url ?? '')); return null; };
 
 live.start();
 

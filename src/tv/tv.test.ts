@@ -60,7 +60,7 @@ describe('the words', () => {
   it('puts the values in', () => expect(fill('Step {0} of {1}', [2, 4])).toBe('Step 2 of 4'));
 
   it('has every text in Russian, with the same values', () => {
-    const source = ['Tv.tsx', 'System.tsx', 'pieces.tsx'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+    const source = ['Tv.tsx', 'System.tsx', 'pieces.tsx', 'Menu.tsx', 'Extra.tsx', 'Settings.tsx'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
     const texts = Array.from(source.matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g), (m) => m[1]);
     expect(texts.length).toBeGreaterThan(50);
     expect(texts.filter((text) => !(text in russian))).toEqual([]);

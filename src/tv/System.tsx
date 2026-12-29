@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { live } from '../live';
+import { live, send, usePart } from '../live';
 import { NoctoriumMark } from '../components/Mark';
-import { Keyboard, Pill } from './pieces';
+import { Keyboard, Pill, Switch } from './pieces';
 import { setLanguage, startIn, t, useLanguage, type Language } from './words';
 
 /*
@@ -15,7 +15,7 @@ interface Status { version: string; live: boolean; arch: string; online: boolean
 interface Network { ssid: string; signal: number; secure: boolean; connected: boolean }
 interface Choice { id: string; name: string; selected: boolean }
 interface Device { address: string; name: string; paired: boolean; connected: boolean }
-interface Disk { path: string; name: string; size: number; contents: string; fingerprint: string }
+interface Disk { path: string; kind?: 'usb' | 'card' | 'inside'; name: string; size: number; contents: string; fingerprint: string }
 interface Install { state: 'idle' | 'working' | 'done' | 'failed'; step: string; percent: number; error?: string }
 interface Update { current: string; newest?: string; state: string }
 
@@ -70,6 +70,59 @@ function useAsked<T>(path: string, every = 0) {
     try { await ask(to, body); await again(); void refresh(); return true; } catch (e) { setError((e as Error).message); return false; } finally { setBusy(false); }
   };
   return { said, error, busy, change };
+}
+
+/** Opens a service's sign-in page over the whole screen. This page goes, and comes back with takeSignIn. */
+export const signInHere = (service: string, url?: string) => ask('/signin', { service, ...(url ? { url } : {}) }).catch((e: Error) => live.notice(e.message, 'bad'));
+
+let expected: { service: string; until: number } | undefined;
+/** The page Noctorium asks for next is [service]'s, pressed for here; any other is not this screen's to open. */
+export const expectPage = (service: string) => { expected = { service, until: Date.now() + 20_000 }; };
+export function pageGiven(url: string) {
+  if (key && expected && Date.now() < expected.until) void signInHere(expected.service, url);
+  expected = undefined;
+}
+
+/** What came of a sign-in this page went away for: its cookies are Noctorium's, and [back] opens the settings again. */
+export async function takeSignIn(back: (service: string) => void) {
+  for (let tries = 0; key && tries < 30; tries++) {
+    const said = await ask<{ state: string; service: string; cookies?: string }>('/signin').catch(() => undefined);
+    if (!said || said.state === 'none') return;
+    if (said.state !== 'waiting') {
+      back(said.service);
+      if (said.cookies) await send('cookies', { service: said.service, text: said.cookies });
+      if (said.service === 'lastfm' || said.service === 'librefm') void send(`${said.service}Finish`);
+      await ask('/signin/seen', {}).catch(() => undefined);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
+interface Wall { on: boolean; phone: boolean; blocked: number }
+
+/** The phone as the remote: Noctorium answers it, and the firewall lets it in. Both or neither. */
+export function PhoneRemote() {
+  const { said, error, change } = useAsked<Wall>('/firewall', 10_000);
+  const answers = usePart('settings')?.connectEnabled;
+  const set = async (on: boolean) => { if (await change('/firewall', { phone: on })) void send('connect', { on }); };
+  return (
+    <>
+      <Switch first name={t('Phone as the remote')} on={!!said?.phone && !!answers} set={set} />
+      {error && <p className="bad">{error}</p>}
+    </>
+  );
+}
+
+function Firewall() {
+  const { said } = useAsked<Wall>('/firewall', 5000);
+  return (
+    <>
+      {said && <p className="note">{said.on ? t('The firewall is on. Nothing on your network or the internet can connect to this TV.') : t('The firewall is off. Restart to turn it on again.')}{said.on && said.phone ? ` ${t('Only your own devices on the home network are let in, to work the music.')}` : ''}</p>}
+      <PhoneRemote />
+      {said && <p className="quiet">{t('Turned away since the start: {0}', said.blocked)}</p>}
+    </>
+  );
 }
 
 export function chooseLanguage(to: Language) {
@@ -168,11 +221,12 @@ const SECTIONS: [string, string, () => ReactNode][] = [
   ['sound', 'Sound output', () => <Choices path="/sound" field="outputs" none={t('No sound output found.')} />],
   ['bluetooth', 'Bluetooth', () => <Bluetooth />],
   ['screen', 'Screen size', () => <Choices path="/screen" field="modes" none={t('This screen has one size.')} />],
+  ['firewall', 'Firewall', () => <Firewall />],
   ['update', 'Updates', () => <Updates />],
 ];
 
 /** What the system's section headings say, spelled out so that each is seen to be translated. */
-const heading = (name: string) => ({ 'Wi-Fi': t('Wi-Fi'), 'Sound output': t('Sound output'), Bluetooth: t('Bluetooth'), 'Screen size': t('Screen size'), Updates: t('Updates') })[name] ?? name;
+const heading = (name: string) => ({ 'Wi-Fi': t('Wi-Fi'), 'Sound output': t('Sound output'), Bluetooth: t('Bluetooth'), 'Screen size': t('Screen size'), Firewall: t('Firewall'), Updates: t('Updates') })[name] ?? name;
 
 const power = (action: 'restart' | 'off') => ask('/power', { action }).catch((e: Error) => live.notice(e.message, 'bad'));
 
@@ -181,8 +235,7 @@ export function SystemSettings() {
   const [open, setOpen] = useState<string>();
   if (!system) return null;
   return (
-    <section className="group">
-      <h2>{t('System')}</h2>
+    <>
       <div className="lines">
         {SECTIONS.map(([id, name, Body]) => (
           <div key={id}>
@@ -198,7 +251,7 @@ export function SystemSettings() {
         <Pill plain onClick={() => power('off')}>{t('Turn off')}</Pill>
       </div>
       <p className="quiet">Noctorium TV OS {system.version} · {t('based on Debian')}</p>
-    </section>
+    </>
   );
 }
 
@@ -222,6 +275,9 @@ function Hold({ children, act }: { children: ReactNode; act: () => void }) {
     </button>
   );
 }
+
+const kinds = { usb: () => t('USB stick or disk'), card: () => t('SD card'), inside: () => t('Disk in this computer') };
+const onMove = (disk: Disk) => disk.kind === 'usb' || disk.kind === 'card';
 
 type Step = 'language' | 'wifi' | 'choose' | 'disk' | 'warning' | 'progress';
 
@@ -266,7 +322,7 @@ export function Start({ system, tryIt }: { system: Status; tryIt: () => void }) 
         <>
           <h1>{t('Everything on this disk will be erased')}</h1>
           <p className="note"><b>{disk.name}, {size(disk.size)}</b><br />{t('On it now: {0}', disk.contents || t('nothing'))}</p>
-          <p className="note">{t('All files and systems on it, Windows too, are gone for good. The other disks are left alone.')}</p>
+          <p className="note">{t('All files and systems on it, Windows too, are gone for good. The other disks are left alone.')}{onMove(disk) ? ` ${t('Afterwards it starts Noctorium TV OS on any PC you plug it into, and keeps your sign-ins and settings on it.')}` : ''}</p>
           <div className="pills"><Pill first onClick={() => setStep('disk')}>{t('Go back')}</Pill><Hold act={install}>{t('Hold OK for 3 seconds to erase it')}</Hold></div>
         </>
       )}
@@ -281,11 +337,12 @@ function Disks({ error, choose, back }: { error?: string; choose: (disk: Disk) =
     <>
       <h1>{t('Where should it go?')}</h1>
       {(error ?? asked.error) && <p className="bad">{error ?? asked.error}</p>}
+      <p className="note">{t('On a disk in this computer, or on another USB stick or SD card of 8 GB or more, which you can then carry to any PC. Plug it in and it shows here.')}</p>
       {asked.said && !asked.said.disks.length && <p className="note">{t('No disk found to install on. The USB stick itself is never offered.')}</p>}
       <div className="lines">
         {asked.said?.disks.map((d, i) => (
           <button type="button" key={d.path} className="line" data-first={i === 0 || undefined} onClick={() => choose(d)}>
-            <b>{d.name}, {size(d.size)}</b><span>{d.contents || t('Empty')}</span>
+            <b>{d.name}, {size(d.size)}{d.kind && <small>{kinds[d.kind]()}</small>}</b><span>{d.contents || t('Empty')}</span>
           </button>
         ))}
       </div>
@@ -300,7 +357,7 @@ function Progress({ back }: { back: () => void }) {
     return (
       <>
         <h1>{t('Noctorium TV OS is installed')}</h1>
-        <p className="note">{t('Take the USB stick out, then restart.')}</p>
+        <p className="note">{t('Take out the USB stick you started from, then restart. If the computer still starts its own system, choose the new disk in its start menu, often F12, F11 or Esc.')}</p>
         <div className="pills"><Pill first onClick={() => power('restart')}>{t('Restart')}</Pill></div>
       </>
     );

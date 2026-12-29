@@ -134,3 +134,45 @@ button.round.on:focus { color: var(--accent); }
 .yt-stage { position: fixed; z-index: 10; display: none; background: #000; }
 .yt-stage.on { display: block; }
 .yt-stage iframe { display: block; border: 0; width: 100%; height: 100%; }
+
+/* The menu of a song, over the page. */
+.shade { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 40; background: rgba(0,0,0,.55); }
+.menu { position: absolute; right: 0; top: 0; width: 34rem; height: 100%; padding: 2rem 2rem 3rem; background: var(--raised); overflow: hidden auto; scrollbar-width: none; }
+.menu::-webkit-scrollbar { display: none; }
+.menu-song { display: flex; align-items: center; margin-bottom: 1.2rem; }
+.menu-song .cover { width: 4.4rem; height: 4.4rem; flex: none; border-radius: .6rem; margin-right: 1.1rem; }
+.menu-song span { min-width: 0; }
+.menu-song b, .menu-song small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.menu .typed { background: var(--page); }
+.menu .key { width: 3.9rem; height: 3.3rem; margin: 0 .35rem .35rem 0; }
+.menu .key.wide { width: auto; padding: 0 1.1rem; }
+
+.tip { padding: 0 .4rem .8rem; }
+.pick, .group h2 { margin-top: 1.2rem; }
+.pick h2 { font-size: 1.15rem; font-weight: 500; }
+.tabs { margin-bottom: .6rem; }
+.line b small { margin-top: .15rem; font-size: .88rem; font-weight: 400; }
+.line:focus small { color: inherit; opacity: .75; }
+.swatch.alone { width: 1.5rem; height: 1.5rem; margin: 0; }
+button.seek { width: 100%; max-width: 60rem; margin-left: -.6rem; padding: .6rem .6rem .2rem; border-radius: .7rem; text-align: left; }
+button.seek:focus { background: var(--soft); color: var(--ink); }
+button.seek:focus .progress { height: .8rem; margin-bottom: .15rem; }
+.controls { flex-wrap: wrap; }
+.controls .round { margin-bottom: .5rem; }
+.tv-bars { display: block; width: 100%; max-width: 44rem; height: 9rem; margin-top: 1rem; color: var(--accent); }
+.tv-bars canvas { display: block; width: 100%; height: 100%; }
+
+.tiles { display: flex; margin: 1.2rem 0; }
+.tiles div { background: var(--raised); border-radius: .9rem; padding: 1rem 1.6rem; margin-right: 1rem; min-width: 11rem; }
+.tiles b { display: block; font-size: 2rem; }
+.hours { display: flex; align-items: flex-end; height: 9rem; max-width: 60rem; margin-top: .8rem; }
+.hours div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; margin-right: .3rem; }
+.hours i { display: block; background: var(--accent); border-radius: .25rem; flex: none; max-height: calc(100% - 1.4rem); }
+.hours small { height: 1.4rem; }
+
+.idle { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 60; background: #000; color: #cfcfd6; }
+.idle > div { position: absolute; display: flex; align-items: center; max-width: 52%; transition: left 3s, top 3s; }
+.idle .cover { width: 15rem; height: 15rem; flex: none; margin-right: 2rem; opacity: .75; }
+.idle time { display: block; font-size: 5rem; line-height: 1.1; font-weight: 300; }
+.idle b, .idle small { display: block; font-size: 1.5rem; }
+.idle small { font-size: 1.15rem; color: #8b8b96; }

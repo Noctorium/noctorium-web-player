@@ -4,6 +4,7 @@ import { Music2 } from '../icons';
 import { live, usePart } from '../live';
 import type { Track } from '../types';
 import { bigArtwork, cls, formatTime } from '../util';
+import { about, type About } from './Menu';
 import { t } from './words';
 
 /* The parts the TV's screens share: covers, cards, song lines, the keyboard and a code for the phone. */
@@ -19,13 +20,23 @@ export function Cover({ url, size = 300 }: { url?: string; size?: number }) {
   );
 }
 
-export function Pill({ children, onClick, on, plain, first, disabled }: { children: ReactNode; onClick: () => void; on?: boolean; plain?: boolean; first?: boolean; disabled?: boolean }) {
-  return <button type="button" className={cls('pill', plain && !on && 'plain')} aria-pressed={on} data-first={first || undefined} disabled={disabled} onClick={onClick}>{children}</button>;
+export function Pill({ children, onClick, on, plain, first, disabled, label }: { children: ReactNode; onClick: () => void; on?: boolean; plain?: boolean; first?: boolean; disabled?: boolean; label?: string }) {
+  return <button type="button" className={cls('pill', plain && !on && 'plain')} aria-pressed={on} aria-label={label} data-first={first || undefined} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
-export function Card({ url, title, subtitle, round, first, onClick }: { url?: string; title: string; subtitle?: string; round?: boolean; first?: boolean; onClick: () => void }) {
+/** A setting that is on or off. */
+export function Switch({ name, on, first, set }: { name: string; on: boolean; first?: boolean; set: (on: boolean) => void }) {
+  return <button type="button" className="line" aria-pressed={on} data-first={first || undefined} onClick={() => set(!on)}><b>{name}</b><span>{on ? t('On') : t('Off')}</span></button>;
+}
+
+/** A setting with a few choices, side by side. */
+export function Pick<T extends string | number>({ name, options, value, set }: { name: string; options: [T, string][]; value?: T; set: (value: T) => void }) {
+  return <div className="pick"><h2>{name}</h2><div className="row pills">{options.map(([id, label]) => <Pill key={id} plain on={id === value} onClick={() => set(id)}>{label}</Pill>)}</div></div>;
+}
+
+export function Card({ url, title, subtitle, round, first, menu, onClick }: { url?: string; title: string; subtitle?: string; round?: boolean; first?: boolean; menu?: About; onClick: () => void }) {
   return (
-    <button type="button" className={cls('card', round && 'round')} data-first={first || undefined} onClick={onClick}>
+    <button type="button" ref={menu && about(menu)} className={cls('card', round && 'round')} data-first={first || undefined} onClick={onClick}>
       <Cover url={url} />
       <b>{title}</b>
       {subtitle && <small>{subtitle}</small>}
@@ -43,9 +54,9 @@ export function Row({ title, subtitle, children }: { title: string; subtitle?: s
   );
 }
 
-export function Song({ number, track, note, on, first, onClick, onFocus }: { number: string; track: Track; note?: string; on?: boolean; first?: boolean; onClick: () => void; onFocus?: () => void }) {
+export function Song({ number, track, note, on, first, menu, onClick, onFocus }: { number: string; track: Track; note?: string; on?: boolean; first?: boolean; menu?: Omit<About, 'track'>; onClick: () => void; onFocus?: () => void }) {
   return (
-    <button type="button" className={cls('song', on && 'on')} data-first={first || undefined} onClick={onClick} onFocus={onFocus}>
+    <button type="button" ref={about({ ...menu, track })} className={cls('song', on && 'on')} data-first={first || undefined} onClick={onClick} onFocus={onFocus}>
       <span className="number">{number}</span>
       <Cover url={track.artworkUrl} size={120} />
       <span className="words"><b>{track.title}</b><small>{[note, track.artistLine].filter(Boolean).join(' · ')}</small></span>

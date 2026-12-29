@@ -232,6 +232,8 @@ export interface Spotify {
   /** The Premium sign-in: Spotify songs can play in the account's own Spotify app. */
   canPlay: boolean;
   playsOnSpotify: boolean;
+  /** The client id signing in goes through; blank until the listener gives their own. */
+  app?: string;
   /** Where the account's Spotify is open, as last asked; empty until asked. */
   devices: SpotifyDevice[];
   /** The device chosen, by Spotify's id; blank for whichever Spotify has active. */

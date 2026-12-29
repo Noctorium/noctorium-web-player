@@ -39,9 +39,12 @@ export function focusOn(el: HTMLElement | null | undefined) {
   el.scrollIntoView({ block: el.closest('.side') ? 'nearest' : 'center', inline: 'center', behavior: 'smooth' });
 }
 
+/** Where the remote is: a menu over the page, while there is one, or the page. */
+const area = () => document.querySelector('.menu') ?? document.querySelector('.page');
+
 /** The button a page starts on: the one it marks, or its first; the list at the side while it has none. */
 export function focusFirst() {
-  const page = document.querySelector('.page');
+  const page = area();
   focusOn(page?.querySelector<HTMLElement>('button[data-first]:not(:disabled)') ?? buttons(page)[0]
     ?? document.querySelector<HTMLElement>('.side .on') ?? buttons(document)[0]);
 }
@@ -51,10 +54,10 @@ export function moveFocus(way: Way) {
   const now = document.activeElement as HTMLElement | null;
   if (!now || now.tagName !== 'BUTTON') return focusFirst();
   const side = now.closest('.side');
-  if (side && way === 'right') return focusFirst();
+  if ((side && way === 'right') || (!now.closest('.menu') && document.querySelector('.menu'))) return focusFirst();
   const across = way === 'left' || way === 'right';
-  const among = buttons((across && now.closest('.row')) || side || document.querySelector('.page'));
+  const among = buttons((across && now.closest('.row')) || side || area());
   const to = among[nextBox(now.getBoundingClientRect(), among.map((b) => b.getBoundingClientRect()), way)];
   if (to && to !== now) focusOn(to);
-  else if (way === 'left' && !side) focusOn(document.querySelector<HTMLElement>('.side .on'));
+  else if (way === 'left' && !side && !now.closest('.menu')) focusOn(document.querySelector<HTMLElement>('.side .on'));
 }
