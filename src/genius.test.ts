@@ -21,6 +21,13 @@ test('guests, remasters, accents and channel names do not get in the way, a remi
   expect(bestMatch([hit('Intro', 'The xx')], 'Intro (Some Remix)', 'The xx')).toBeNull();
 });
 
+test('a name in another script is the same song with its Latin twin, and not in another version', () => {
+  expect(bestMatch([hit('Группа крови (Blood Type)', 'Кино (Kino)')], 'Группа крови', 'Кино')).not.toBeNull();
+  expect(bestMatch([hit('夜に駆ける (Racing Into The Night)', 'YOASOBI')], '夜に駆ける', 'YOASOBI')).not.toBeNull();
+  expect(bestMatch([hit('Группа крови (Live)', 'Кино (Kino)')], 'Группа крови', 'Кино')).toBeNull();
+  expect(bestMatch([hit('Intro (Something Else)', 'The xx')], 'Intro', 'The xx')).toBeNull();
+});
+
 test('only pages of Genius are handed on', () => {
   expect(bestMatch([{ ...hit('Intro', 'The xx'), url: 'https://genius.com.evil.invalid/x' }], 'Intro', 'The xx')).toBeNull();
 });
@@ -32,6 +39,8 @@ test('asks Genius with the key and says only where the page is', async () => {
   const reply = await ask(song);
   expect(await reply.json()).toEqual({ page: { url: 'https://genius.com/M83-Midnight%20City', title: 'Midnight City', artist: 'M83' } });
   expect((fetched.mock.calls[0][1].headers as Record<string, string>).Authorization).toBe('Bearer k');
+  await ask({ title: 'Get Lucky (feat. Pharrell Williams)', artist: 'Daft Punk' });
+  expect(decodeURIComponent(fetched.mock.calls[1][0])).toMatch(/q=Daft Punk Get Lucky$/);
 });
 
 test('without a key nothing is asked and nothing is found', async () => {

@@ -9,11 +9,19 @@ export interface GeniusPage { url: string; title: string; artist: string }
 
 const plain = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+const VERSION = /\b(?:remix|mix|live|acoustic|demo|edit|version|instrumental|cover|slowed|reverb|sped|intro|outro|interlude|skit|part|pt|vol)\b/i;
+
+/** What Genius adds to a name in another script, "Группа крови (Blood Type)": how it is said, or what it means. */
+const withoutLatinTwin = (title: string) => title.replace(/^([^\p{Script=Latin}]*\p{L}[^\p{Script=Latin}]*?)\s*\(([^()]*\p{Script=Latin}[^()]*)\)$/u, (all, name, twin) => (VERSION.test(twin) ? all : name));
+
 /** A title without what says who else is on it or which pressing it is; a remix or a live version keeps its name. */
-const songName = (title: string) => plain(title
+export const bareTitle = (title: string) => withoutLatinTwin(title
   .replace(/\s*[[(](?:feat|ft|with|prod|official|explicit|\d{4} remaster|remaster)\b[^\])]*[\])]/gi, '')
   .replace(/\s+[-–—]\s+(?:\d{4}\s+)?remaster(?:ed)?\b.*$/i, '')
-  .replace(/\s+(?:feat|ft)\.?\s.*$/i, ''));
+  .replace(/\s+(?:feat|ft)\.?\s.*$/i, '')
+  .trim());
+
+const songName = (title: string) => plain(bareTitle(title));
 
 const artistName = (artist: string) => plain(artist.replace(/\s+-\s+Topic$/i, '').replace(/VEVO$/, ''));
 

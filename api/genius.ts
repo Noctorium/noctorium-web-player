@@ -1,4 +1,4 @@
-import { bestMatch, type GeniusHit } from './_lib/genius.js';
+import { bareTitle, bestMatch, type GeniusHit } from './_lib/genius.js';
 import { tooMany } from './_lib/limit.js';
 
 /*
@@ -20,7 +20,7 @@ export async function POST(request: Request): Promise<Response> {
   const key = process.env.GENIUS_ACCESS_TOKEN?.trim();
   if (!key) return reply({ page: null });
   try {
-    const found = await fetch(`https://api.genius.com/search?q=${encodeURIComponent(`${artist} ${title}`)}`, {
+    const found = await fetch(`https://api.genius.com/search?q=${encodeURIComponent(`${artist} ${bareTitle(title) || title}`)}`, {
       headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(5000),
     });
