@@ -1,4 +1,5 @@
 import { inLatin } from './_lib/letters.js';
+import { tooMany } from './_lib/limit.js';
 
 /*
  * POST {"lines": [...]}: a song's lines in Latin letters, `{"lines": [... or null]}`, each null where the line already
@@ -8,21 +9,6 @@ import { inLatin } from './_lib/letters.js';
 
 const MOST_LINES = 400;
 const MOST_CHARACTERS = 24_000;
-
-const EACH_MINUTE = 40;
-const asked = new Map<string, { since: number; count: number }>();
-/** shortcut: counted by each running copy of this function, not all together; move it to a shared store if it is abused. */
-function tooMany(request: Request): boolean {
-  const who = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '';
-  const now = Date.now();
-  if (asked.size > 5000) asked.clear();
-  const seen = asked.get(who);
-  if (!seen || now - seen.since > 60_000) {
-    asked.set(who, { since: now, count: 1 });
-    return false;
-  }
-  return ++seen.count > EACH_MINUTE;
-}
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
